@@ -1,0 +1,19 @@
+name: debug-rte
+on: [push]
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          L=$(curl -s 'https://www.services-rte.com/cms/history/v1/archiveddata?category_id=generation&type_id=actual_generations_per_unit&sort=date&desc=date' | python3 -c 'import sys,json;print(json.load(sys.stdin)[0]["url"])')
+          echo "$L"
+          curl -s -o /dev/null -w 'plain %{http_code} %{size_download}\n' "$L"
+          curl -s -c j.txt -o /dev/null 'https://www.services-rte.com/fr/telechargez-les-donnees-publiees-par-rte.html'
+          curl -s -c j.txt -b j.txt -o /dev/null -w 'csrf %{http_code}\n' 'https://www.services-rte.com/modules/CsrfServlet'
+          curl -s -b j.txt -o /dev/null -w 'cookies %{http_code} %{size_download}\n' "$L"
+          curl -s -b j.txt -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0' -H 'Accept: */*' -H 'Referer: https://www.services-rte.com/fr/telechargez-les-donnees-publiees-par-rte.html' -o /dev/null -w 'browserish %{http_code} %{size_download}\n' "$L"
+          cat j.txt | cut -f6 
+          curl -s -o /dev/null -w 'h1 %{http_code}\n' --http1.1 "$L"
+          L2="${L/start_date=2026-01-01T00:00:00%2B01:00/start_date=2026-07-01T00:00:00%2B02:00}"
+          curl -s -o /dev/null -w 'semestre %{http_code}\n' "$L2"
+          curl -s "$L" | head -c 400
