@@ -1,17 +1,29 @@
 """Relais : télécharge la production réalisée par groupe publiée par RTE
 et écrit data/reacteurs.json (réacteurs nucléaires, 30 dernières heures)."""
-import io, json, re, sys, urllib.request, zipfile
+import io, json, re, sys, time, urllib.request, zipfile
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 BASE = 'https://www.services-rte.com/cms/history/v1/'
 PARIS = ZoneInfo('Europe/Paris')
-UA = {'User-Agent': 'carte-electricite-relais/1.0'}
+UA = {
+    'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+    'Accept': 'application/json, text/plain, */*',
+    'Accept-Language': 'fr-FR,fr;q=0.9',
+    'Referer': 'https://www.services-rte.com/fr/telechargez-les-donnees-publiees-par-rte.html?category=generation&type=actual_generations_per_unit',
+}
 HOURS = 30
 
-def get(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
-        return r.read()
+def get(url, tries=4):
+    for k in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
+                return r.read()
+        except Exception as e:
+            print(f'essai {k + 1} : {url[:110]} -> {e}', file=sys.stderr)
+            if k == tries - 1:
+                raise
+            time.sleep(10 * (k + 1))
 
 def year_urls():
     lst = json.loads(get(BASE + 'archiveddata?category_id=generation&type_id=actual_generations_per_unit&sort=date&desc=date'))
