@@ -1,6 +1,6 @@
 """Relais : télécharge la production réalisée par groupe publiée par RTE
 et écrit data/reacteurs.json (réacteurs nucléaires, 30 dernières heures)."""
-import io, json, re, sys, time, urllib.request, zipfile
+import http.cookiejar, io, json, re, sys, time, urllib.request, zipfile
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -14,16 +14,24 @@ UA = {
 }
 HOURS = 30
 
+# RTE refuse le téléchargement sans cookie de session (JSESSIONID) : on ouvre d'abord la page
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+def session():
+    OPENER.open(urllib.request.Request('https://www.services-rte.com/fr/telechargez-les-donnees-publiees-par-rte.html', headers=UA), timeout=60).read()
+    OPENER.open(urllib.request.Request('https://www.services-rte.com/modules/CsrfServlet', headers=UA), timeout=60).read()
+
 def get(url, tries=4):
     for k in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
+            with OPENER.open(urllib.request.Request(url, headers=UA), timeout=120) as r:
                 return r.read()
         except Exception as e:
             print(f'essai {k + 1} : {url[:110]} -> {e}', file=sys.stderr)
             if k == tries - 1:
                 raise
             time.sleep(10 * (k + 1))
+            session()
 
 def year_urls():
     lst = json.loads(get(BASE + 'archiveddata?category_id=generation&type_id=actual_generations_per_unit&sort=date&desc=date'))
@@ -63,6 +71,7 @@ def parse(raw):
     return rows, pmax
 
 def main(out):
+    session()
     rows, pmax = {}, {}
     for i, u in enumerate(year_urls()):
         r, p = parse(get(u))
