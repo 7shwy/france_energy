@@ -78,6 +78,49 @@ def parse(raw):
                 rows[int(t.timestamp() * 1000)] = vals
     return rows, pmax
 
+FXC = [('IFA2', 'IFA2'), ('IFA', 'IFA'), ('ES', 'ES'), ('DE', 'DE'), ('BE', 'BE'), ('SUI', 'CH'), ('IT', 'IT')]
+FXORDER = ['ES', 'IT', 'CH', 'DE', 'BE', 'IFA', 'IFA2']
+
+def flux():
+    """Flux physiques par interconnexion (pas 15 min, heure de Paris). Positif = import vers la France."""
+    lst = json.loads(get(BASE + 'archiveddata?category_id=exchange&type_id=physical_flow&sort=date&desc=date'))
+    rows = {}
+    for x in lst[:2]:
+        with zipfile.ZipFile(io.BytesIO(get(x['url']))) as z:
+            for name in z.namelist():
+                txt = z.read(name).decode('cp1252', errors='replace')
+                m = re.search(r'Flux physiques de (\d{4})', txt)
+                if not m:
+                    continue
+                year = int(m.group(1))
+                lines = txt.splitlines()
+                hi = next(i for i, l in enumerate(lines) if l.startswith('Date\t'))
+                head = lines[hi].split('\t')
+                cols = []
+                for j, h in enumerate(head[2:], 2):
+                    code = next(c for k, c in FXC if k in h)
+                    cols.append((j, code, 1 if h.strip().endswith('-FR') else -1))
+                for l in lines[hi + 1:]:
+                    c = l.split('\t')
+                    mm = re.match(r'(\d\d)/(\d\d)$', c[0].strip())
+                    if not mm or len(c) < 3:
+                        continue
+                    hh, mi = map(int, c[1].split(':'))
+                    vals = {}
+                    for j, code, sg in cols:
+                        s_ = c[j].strip() if j < len(c) else ''
+                        try:
+                            vals[code] = vals.get(code, 0) + sg * float(s_)
+                        except ValueError:
+                            pass
+                    if vals:
+                        t = datetime(year, int(mm.group(2)), int(mm.group(1)), hh, mi, tzinfo=PARIS)
+                        rows[int(t.timestamp() * 1000)] = vals
+        if len(rows) >= 4 * HOURS:
+            break
+    ts = sorted(rows)[-4 * HOURS:]
+    return {'cols': FXORDER, 't': ts, 'v': [[(round(rows[t][c]) if c in rows[t] else None) for c in FXORDER] for t in ts]}
+
 def main(out):
     session()
     rows, pmax = {}, {}
@@ -109,6 +152,12 @@ def main(out):
         'gpmax': [round(pmax.get(n, 0)) for n in gnames],
         'gv': [[(round(rows[t][n]) if n in rows[t] else None) for n in gnames] for t in ts],
     }
+    try:
+        data['fx'] = flux()
+        lt = datetime.fromtimestamp(data['fx']['t'][-1] / 1000, PARIS)
+        print(f'flux physiques : {len(data["fx"]["t"])} quarts d\'heure, dernier {lt:%d/%m %H:%M}')
+    except Exception as e:
+        print('flux physiques indisponibles :', e, file=sys.stderr)
     with open(out, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
     last = datetime.fromtimestamp(ts[-1] / 1000, PARIS)

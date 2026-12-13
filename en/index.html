@@ -121,6 +121,7 @@ details a{color:inherit}
   <p><b style="color:var(--ink);font-weight:500">Measured by RTE</b>: generation mix and consumption, net balance of each region, exchanges with each country, consumption of the 20 metropolitan areas.</p>
   <p><b style="color:var(--ink);font-weight:500">Estimated here</b>: regional carbon intensity (electricityMaps life-cycle factors: nuclear 12, wind 11, hydro 24, solar 45, bioenergy 230, gas 490, oil 650, coal 820 g; imports at the French intensity); transfers between regions (regional balances routed along the shortest path); town consumption (regional consumption × population share). Nothing is estimated plant by plant: the output shown for a plant is always the one measured by RTE (units of 100 MW and above: hydro, gas, coal, oil, biomass, storage), otherwise “not published”. For onshore wind farms, the rotor follows the measured regional wind load factor.</p>
   <p><b style="color:var(--ink);font-weight:500">Nuclear reactors</b>: measured hourly output of each of the 57 reactors, published by RTE (“Actual generation per unit”). A reactor counts as running above 50 MW net. A stopped reactor is shown as “maintenance” when EDF has declared an ongoing planned outage for it (REMIT unavailability, EDF open data), otherwise “offline”. The 5 operating offshore wind farms (Saint-Brieuc, Yeu-Noirmoutier, Dieppe-Le Tréport, Saint-Nazaire, Fécamp) are also measured one by one in this file. The badge on the violet trefoil gives the number of reactors generating. Technology: design series of each pressurised water reactor (CP0, CP1, CP2: 900 MW; P4, P'4: 1300 MW; N4: 1450 MW; EPR: 1650 MW, Flamanville 3). No EPR2 is in service yet. If the hourly relay is late, the card shows the latest hour published by RTE, with its date.</p>
+  <p><b style="color:var(--ink);font-weight:500">Interconnections</b>: physical flows measured on each interconnection (Spain, Italy, Switzerland, Germany, Belgium, IFA and IFA2 to Great Britain), published by RTE in 15-minute steps and relayed every hour; ElecLink is not included. RTE no longer publishes real-time exchange capacity (flow-based calculation), so no utilisation rate is shown. <b style="color:var(--ink);font-weight:500">Weather</b>: wind at 100 m and solar irradiance from weather models via Open-Meteo, to help explain wind and solar output; these are not production measurements.</p>
   <p>Corsica (EDF SEI grid) is not covered. Colours and carbon scale from electricityMaps; icons drawn for this page.</p></details></div>
 </aside>
 
@@ -173,6 +174,9 @@ details a{color:inherit}
 .tipg{display:grid;grid-template-columns:auto auto;gap:1px 12px;margin-top:4px}
 .tipg span{color:var(--mute)}
 .tipg em{font-style:normal;text-align:right;color:var(--ink)}
+#map .wx .wxhit{cursor:help}
+.ex.fx{grid-template-columns:minmax(6.4em,max-content) minmax(0,1fr) minmax(0,1fr) 4.8em 60px}
+.ex.fx svg{display:block}
 #map .pin{fill:#fff;stroke:#0e0f11;vector-effect:non-scaling-stroke}
 .fl{position:absolute;background:#17191bee;border:1px solid var(--line);border-radius:8px;backdrop-filter:blur(6px)}
 .search{top:14px;left:14px;width:min(300px,calc(100% - 28px));display:flex;align-items:center;gap:8px;padding:0 10px}
@@ -215,12 +219,12 @@ details a{color:inherit}
 <section class="mapw">
   <svg id="map" role="img" aria-label="Map of France: carbon intensity, power flows, power plants and cities"></svg>
   <div class="fl search"><svg class="ic" style="color:var(--dim)"><use href="#ic-search"/></svg><label for="q" style="position:absolute;left:-9999px">Search for a town</label><input id="q" type="search" placeholder="Search for a town" autocomplete="off"><div class="sr" id="sr"></div></div>
-  <div class="fl layers" role="group" aria-label="Layers"><button type="button" id="lflows" aria-pressed="true">Flows</button><button type="button" id="lplants" aria-pressed="true" aria-expanded="false" aria-controls="pmenu">Plants ▾</button><button type="button" id="lcities" aria-pressed="true">Cities</button></div>
+  <div class="fl layers" role="group" aria-label="Layers"><button type="button" id="lflows" aria-pressed="true">Flows</button><button type="button" id="lplants" aria-pressed="true" aria-expanded="false" aria-controls="pmenu">Plants ▾</button><button type="button" id="lcities" aria-pressed="true">Cities</button><button type="button" id="lwx" aria-pressed="false" title="Weather: wind, then sun, then hidden">Weather</button></div>
   <div class="fl menu" id="pmenu"></div>
   <div class="fl" id="card"><button class="x" type="button" id="cardx" aria-label="Close">×</button><div id="cardb"></div></div>
   <div class="fl leg"><label for="mode" style="position:absolute;left:-9999px">Map colour</label>
     <select id="mode"><option value="ci">Carbon intensity</option><option value="lowc">Low-carbon share</option><option value="renew">Renewable share</option><option value="bal">Net import / export</option><option value="conso">Consumption</option></select>
-    <div id="legend"></div><div id="plegend"></div></div>
+    <div id="legend"></div><div id="plegend"></div><div id="wxleg"></div></div>
   <div class="fl zb"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zreset" aria-label="Full view" style="font-size:13px">⤢</button></div>
   <div class="fl time"><div><small>Paris time</small><b class="num" id="tlabel">—</b></div><input type="range" id="slider" min="0" max="0" value="0" aria-label="Pick a time over the last 24 hours"><button class="ghost" id="golive" type="button" aria-pressed="true">● Live</button></div>
 </section>
@@ -236,6 +240,8 @@ aside{display:contents}
 aside>.sec,#extra{order:2;background:var(--panel)}
 }
 @media(max-width:600px){
+#wxleg{display:none}
+.layers button{padding:0 8px}
 .zb{display:none}
 .search{top:10px;left:10px;width:calc(100% - 20px)}
 .layers{top:58px;left:10px;right:auto}
@@ -504,6 +510,7 @@ async function loadMetros(codes){
 /* ---------- Carte ---------- */
 const svg=d3.select('#map'),zg=svg.append('g');
 const gR=zg.append('g'),gS=zg.append('g'),gC=zg.append('g'),gM=zg.append('g'),gP=zg.append('g'),gL=zg.append('g'),gF=zg.append('g'),gX=zg.append('g');
+const gW=zg.insert('g',()=>gC.node()).style('display','none');
 const proj=d3.geoConicConformal().parallels([44,49]).rotate([-3,0]);
 const path=d3.geoPath(proj);
 const feats=GEO.features;
@@ -582,6 +589,7 @@ function rescale(){
   gF.style('display',on('lflows')?null:'none');gX.style('display',on('lflows')?null:'none');
   gF.selectAll('g.ar').attr('transform',d=>`translate(${d.xy}) rotate(${d.ang}) scale(${d.s*Math.min(gk,1.4)/k})`);
   gC.selectAll('circle.pin').attr('r',4/k);
+  gW.selectAll('g.wx').attr('transform',d=>`translate(${proj(d.p.ll)}) scale(${SC()*Math.min(gk,1.6)/k})`);
 }
 const ZB=()=>svg.transition().duration(350);
 $('zin').addEventListener('click',()=>ZB().call(zoom.scaleBy,1.8));
@@ -650,7 +658,7 @@ function drawFlows(){
       g.append('rect').attr('class','hit').attr('x',-d.L-4).attr('y',-8).attr('width',2*d.L+8).attr('height',16);
       for(let i=0;i<d.n;i++){const y=(((i*37)%7)-3)*0.55*(d.n>3?1:0.6);
         g.append('circle').attr('cy',y).attr('r',d.r).style('animation-delay',(-i*d.dur/d.n).toFixed(2)+'s')}});
-  gX.selectAll('text').data(Object.keys(NB)).join('text').attr('class','fxt').attr('x',d=>CEN[d][0]).attr('y',d=>CEN[d][1]).text(d=>NB[d][1]);
+  gX.selectAll('text').data(Object.keys(NB)).join('text').attr('class','fxt').style('pointer-events','all').style('cursor','help').on('mousemove',(ev,d)=>tipFx(ev,d)).on('mouseleave',hideTip).attr('x',d=>CEN[d][0]).attr('y',d=>CEN[d][1]).text(d=>NB[d][1]);
   rescale();
 }
 function drawSel(){
@@ -665,7 +673,7 @@ function drawMap(){
   gP.selectAll('g.pl').each(function(d){d.lf=plantLF(d);let idle=d.lf!=null&&d.lf<0.03;if(d.m==='nuclear'){const pat=atomPat(d);idle=!pat.includes('1');d3.select(this).select('use').attr('href','#'+nucId(pat));d3.select(this).select('text.rc').text(pat.split('').filter(c=>c==='1').length+'/'+pat.length)}
     if(!isW(d)&&d.m!=='nuclear'){const g=rxG(d);idle=!!g&&Math.abs(g.mw)<=1}
     if(isW(d)){const sp=wtSpeed(d);idle=sp===0;d3.select(this).select('use').attr('href','#'+wtId(sp))}d3.select(this).classed('idle',idle)});
-  drawSel();legend();plantLegend();drawFlows();
+  drawSel();legend();plantLegend();drawFlows();drawWx();
 }
 
 /* ---------- Estimations ---------- */
@@ -682,6 +690,46 @@ function tipRegion(ev,code){
   tip(ev,s?`<b>${esc(REG[code])}</b>${nf.format(s.ci)} gCO₂eq/kWh · low-carbon ${pct(s.lowc)}<br>Consumption ${mw(s.c)} · generation ${mw(s.p)}<br><span>${s.b>0?'Imports':'Exports'} ${mw(Math.abs(s.b))}</span>`:`<b>${esc(REG[code])}</b><span>No data at this time</span>`);
 }
 const tDH=t=>{const r=times[cur]??Date.now(),d=tDay.format(t);return(d===tDay.format(r)?'':d===tDay.format(r-864e5)?'yesterday ':d+' ')+tH.format(t)};
+/* interconnexions : flux physiques RTE (relais), positif = import */
+const FXN={ES:'Spain',IT:'Italy',CH:'Switzerland',DE:'Germany',BE:'Belgium',IFA:'UK · IFA',IFA2:'UK · IFA2'};
+const FXG={ech_comm_angleterre:['IFA','IFA2'],ech_comm_allemagne_belgique:['DE','BE'],ech_comm_suisse:['CH'],ech_comm_italie:['IT'],ech_comm_espagne:['ES']};
+function fxIdx(){const F=RX&&RX.fx;if(!F||!F.t||!F.t.length||!times.length)return -1;const T=F.t,t=times[cur],ok=i=>F.v[i]&&F.v[i].some(v=>v!=null);
+  if(cur===times.length-1){for(let i=T.length-1;i>=0;i--)if(ok(i))return t-T[i]<36*3600e3?i:-1;return -1}
+  for(let i=T.length-1;i>=0;i--)if(T[i]<=t)return t-T[i]<3600e3&&ok(i)?i:-1;return -1}
+function fxSection(){const F=RX&&RX.fx,i=fxIdx();if(i<0)return'';const vals=F.cols.map((c,j)=>[c,F.v[i][j]]).filter(a=>a[1]!=null);if(!vals.length)return'';
+  const m=Math.max(1,...vals.map(a=>Math.abs(a[1])));
+  const spark=c=>{const j=F.cols.indexOf(c),pts=F.t.map((tt,k)=>[tt,F.v[k][j]]).filter(a=>a[1]!=null&&a[0]>F.t[i]-24*3600e3&&a[0]<=F.t[i]);if(pts.length<2)return'<span></span>';
+    const x=d3.scaleLinear().domain(d3.extent(pts,a=>a[0])).range([1,59]),M=Math.max(1,d3.max(pts,a=>Math.abs(a[1]))),y=d3.scaleLinear().domain([-M,M]).range([15,1]);
+    return `<svg width="60" height="16" viewBox="0 0 60 16" aria-hidden="true"><line x1="0" x2="60" y1="8" y2="8" stroke="var(--line)"/><path d="${d3.line().x(a=>x(a[0])).y(a=>y(a[1]))(pts)}" fill="none" stroke="var(--mute)" stroke-width="1.2"/></svg>`};
+  return '<div class="sec"><h3>Interconnections <small>physical flows · '+tDH(F.t[i])+'</small></h3><div class="ex fx">'+vals.map(([c,v])=>{const w=(Math.abs(v)/m*100).toFixed(1);
+    return `<span>${FXN[c]}</span><span class="bar l">${v<0?`<i style="width:${w}%;background:#4a7fb5"></i>`:''}</span><span class="bar">${v>0?`<i style="width:${w}%;background:#c2703a"></i>`:''}</span><span class="v num">${v>0?'+':''}${mw(v)}</span>${spark(c)}`}).join('')
+    +'</div><div class="src">RTE, physical flows per interconnection, 15-minute steps · + = import into France · curve: last 24 h</div></div>'}
+function tipFx(ev,k){const F=RX&&RX.fx,i=fxIdx(),cs=FXG[k];if(i<0||!cs)return tip(ev,`<b>${esc(NB[k][0])}</b><span>Physical flows not available</span>`);
+  tip(ev,`<b>${esc(NB[k][0])}</b>`+cs.map(c=>{const v=F.v[i][F.cols.indexOf(c)];return `${FXN[c]}: ${v==null?'—':(v>0?'import ':'export ')+mw(Math.abs(v))}`}).join('<br>')+`<br><span>RTE physical flows · ${tDH(F.t[i])}</span>`)}
+/* météo : modèles via Open-Meteo (CORS ouvert) */
+const WX_PTS=[],WXP={};let WX=null,WXM=0;
+const WXQ='&hourly=wind_speed_100m,wind_direction_100m,shortwave_radiation,cloud_cover&past_days=1&forecast_days=1&timezone=UTC&wind_speed_unit=kmh';
+function wxGrid(){if(WX_PTS.length)return WX_PTS;for(let la=42.5;la<=51.01;la+=0.85)for(let lo=-4.6;lo<=8.21;lo+=1.1){const c=[+lo.toFixed(2),+la.toFixed(2)];if(feats.some(f=>REG[f.properties.code]&&d3.geoContains(f,c)))WX_PTS.push(c)}return WX_PTS}
+async function loadWx(){const P=wxGrid();if(!P.length)return;try{const j=await getJSON('https://api.open-meteo.com/v1/forecast?latitude='+P.map(p=>p[1]).join(',')+'&longitude='+P.map(p=>p[0]).join(',')+WXQ);const a=Array.isArray(j)?j:[j];
+  WX={t:a[0].hourly.time.map(s=>Date.parse(s+'Z')),p:a.map((x,i)=>({ll:P[i],h:x.hourly}))};drawWx()}catch(e){}}
+const hIdx=(T,t)=>{let b=-1;for(let i=0;i<T.length;i++)if(T[i]<=t)b=i;return b};
+const WDIR=['north','north-east','east','south-east','south','south-west','west','north-west'];
+const card8=d=>WDIR[Math.round((((d%360)+360)%360)/45)%8];
+const wsCol=d3.scaleLinear().domain([0,20,40,70]).range(['#4b6474','#7fb6d6','#c9ecff','#ffffff']).clamp(true);
+function drawWx(){const show=WXM>0&&WX;gW.style('display',show?null:'none');const L=$('wxleg');if(!show){if(L)L.innerHTML='';return}
+  const h=hIdx(WX.t,times[cur]??Date.now());if(h<0)return;
+  const D=WX.p.map(p=>({p,ws:p.h.wind_speed_100m[h],wd:p.h.wind_direction_100m[h],sr:p.h.shortwave_radiation[h]})).filter(d=>d.ws!=null||d.sr!=null);
+  gW.selectAll('g.wx').data(D).join(en=>{const g=en.append('g').attr('class','wx');g.append('circle').attr('class','wxs');g.append('path').attr('class','wxa');g.append('circle').attr('class','wxhit').attr('r',9).attr('fill','transparent');return g})
+    .on('mousemove',(ev,d)=>tip(ev,WXM===1?`<b>Wind at 100 m</b>${nf.format(d.ws)} km/h, from the ${card8(d.wd)}<br><span>Open-Meteo, weather model · ${tDH(WX.t[h])}</span>`:`<b>Solar irradiance</b>${nf.format(d.sr)} W/m²<br><span>Open-Meteo, weather model · ${tDH(WX.t[h])}</span>`)).on('mouseleave',hideTip);
+  gW.selectAll('path.wxa').style('display',WXM===1?null:'none').attr('d','M0 7V-7M-3.5 -3 0 -7 3.5 -3').attr('fill','none').attr('stroke',d=>wsCol(d.ws)).attr('stroke-width',d=>1.1+Math.min(1.4,d.ws/35)).attr('stroke-linecap','round').attr('stroke-linejoin','round').attr('transform',d=>`rotate(${(d.wd+180)%360}) scale(${0.55+Math.min(0.75,d.ws/60)})`);
+  gW.selectAll('circle.wxs').style('display',WXM===2?null:'none').attr('r',d=>2+Math.sqrt(Math.max(0,d.sr))/3.2).attr('fill','#FFC700').attr('fill-opacity',d=>0.12+Math.min(0.6,Math.max(0,d.sr)/900));
+  if(L)L.innerHTML=WXM===1?`<div class="chips" style="margin-top:6px">Wind at 100 m: <span><i style="background:${wsCol(5)}"></i>5</span><span><i style="background:${wsCol(25)}"></i>25</span><span><i style="background:${wsCol(50)}"></i>50+ km/h</span></div>`:`<div style="margin-top:6px">Sunshine: bigger disc = more sun (W/m²)</div>`;
+  rescale()}
+$('lwx').addEventListener('click',()=>{WXM=(WXM+1)%3;$('lwx').setAttribute('aria-pressed',WXM?'true':'false');$('lwx').textContent=['Weather','Wind','Sun'][WXM];if(WXM&&!WX)loadWx();drawWx()});
+async function loadWxP(p){const k=p.ll.join(',');WXP[k]='…';try{const j=await getJSON('https://api.open-meteo.com/v1/forecast?latitude='+p.ll[1]+'&longitude='+p.ll[0]+WXQ);WXP[k]={t:j.hourly.time.map(s=>Date.parse(s+'Z')),h:j.hourly};refreshCard()}catch(e){delete WXP[k]}}
+function wxCard(p){if(!(isW(p)||p.m==='solar'))return'';const c=WXP[p.ll.join(',')];if(!c){loadWxP(p);return''}if(c==='…')return'';const h=hIdx(c.t,times[cur]??Date.now());if(h<0)return'';
+  const src=` <span style="color:var(--dim)">(Open-Meteo, weather model, ${tH.format(c.t[h])})</span>`;
+  return isW(p)?`<p>Local weather: wind at 100 m ${nf.format(c.h.wind_speed_100m[h])} km/h, from the ${card8(c.h.wind_direction_100m[h])}${src}</p>`:`<p>Local weather: solar irradiance ${nf.format(c.h.shortwave_radiation[h])} W/m², cloud cover ${nf.format(c.h.cloud_cover[h])}%${src}</p>`}
 function plantName(p){return p.name||PM[p.m][0]+' · '+p.com}
 const UNIT={"nuclear": "Reactors", "hydro": "Units", "hydro storage": "Units", "wind": "Turbines", "offshore": "Turbines", "solar": "Installations", "biomass": "Units", "gas": "Units", "coal": "Units", "oil": "Units", "battery storage": "Units"};
 function plantInfo(p){const x=p.m==='nuclear'?rxSite(p):null;if(x)return{lf:x.cap?x.mw/x.cap:null,u:x.n,lab:UNIT[p.m],run:x.run,prod:x.mw,real:x};
@@ -705,7 +753,7 @@ function showCity(c,zoomIt){const e=cityEst(c),r=regAt(c.r,times[cur]);
   if(zoomIt)zoomTo(c.ll,c.pop>=200000?5:c.pop>=50000?8:12);
 }
 function showPlant(p){const x=plantInfo(p);
-  card(`<h4><span class="mk" style="background:${PM[p.m][1]}"></span>${esc(plantName(p))}</h4><div class="sub">${esc(PM[p.m][0])} · ${esc(p.com)} · ${esc(REG[p.r])}</div>${plantRows(p)}${x.real?rxList(x.real,x.wind||x.gen?'Unit':'Reactor'):''}${x.gen&&x.real.cap<p.pmax*0.85?`<p>RTE tracks only part of this site: ${mw(x.real.cap)} of published units out of ${mw(p.pmax)} installed. The output of the other units is unknown.</p>`:''}${x.nodata&&!isW(p)?`<p>RTE only publishes output for units of 100 MW and above. No value is estimated for this plant.</p>`:''}${x.nodata&&isW(p)?`<p>RTE publishes farm-by-farm output only for operating offshore farms. For this farm, only the region's total wind output is measured${regWindLF(p)!=null?' (load factor '+pct(regWindLF(p))+')':''}: the rotor spins according to that value, with no figure specific to the farm.</p>`:''}${x.real||x.nodata?'':`<p>Values marked “≈” are estimates: the region's ${esc(PM[p.m][0].toLowerCase())} load factor${x.lf!=null?' ('+pct(x.lf)+')':''}, published by RTE, applied to the site. The real status of each ${x.lab.toLowerCase().replace(/s$/,'')} is not openly published (RTE API restricted to authenticated accounts).</p>`}`,{kind:'plant',o:p,ll:p.ll});
+  card(`<h4><span class="mk" style="background:${PM[p.m][1]}"></span>${esc(plantName(p))}</h4><div class="sub">${esc(PM[p.m][0])} · ${esc(p.com)} · ${esc(REG[p.r])}</div>${plantRows(p)}${wxCard(p)}${x.real?rxList(x.real,x.wind||x.gen?'Unit':'Reactor'):''}${x.gen&&x.real.cap<p.pmax*0.85?`<p>RTE tracks only part of this site: ${mw(x.real.cap)} of published units out of ${mw(p.pmax)} installed. The output of the other units is unknown.</p>`:''}${x.nodata&&!isW(p)?`<p>RTE only publishes output for units of 100 MW and above. No value is estimated for this plant.</p>`:''}${x.nodata&&isW(p)?`<p>RTE publishes farm-by-farm output only for operating offshore farms. For this farm, only the region's total wind output is measured${regWindLF(p)!=null?' (load factor '+pct(regWindLF(p))+')':''}: the rotor spins according to that value, with no figure specific to the farm.</p>`:''}${x.real||x.nodata?'':`<p>Values marked “≈” are estimates: the region's ${esc(PM[p.m][0].toLowerCase())} load factor${x.lf!=null?' ('+pct(x.lf)+')':''}, published by RTE, applied to the site. The real status of each ${x.lab.toLowerCase().replace(/s$/,'')} is not openly published (RTE API restricted to authenticated accounts).</p>`}`,{kind:'plant',o:p,ll:p.ll});
 }
 function showMetro(m){const v=metroAt(m.code,times[cur]),a=M.get(m.code)||[];
   card(`<h4>${ic('city','color:var(--mute)')}${esc(m.n)}</h4><div class="sub">${nf.format(m.pop||0)} residents · RTE measurement</div><b class="big num">${v?mw(v.v):'—'}</b><div class="sub">${v?'measured consumption · '+tDH(v.t)+(v.t<times[cur]?', latest published measurement':''):'no measurement'}</div>${a.length>1?`<p>Last hours: from ${mw(d3.min(a,x=>x.v))} to ${mw(d3.max(a,x=>x.v))}</p>`:''}`,{kind:'metro',o:m,ll:m.ll});
@@ -750,9 +798,10 @@ function render(){
     +(r.pompage<0?`<div class="mr"><span>${ic('storage','color:#2B3CD8')}Pumped storage</span><span></span><span class="v num">${mw(r.pompage)}</span><span class="p">load</span></div>`:'');
   let x='';
   if(nat){
+    x+=fxSection();
     const ex=Object.keys(NB).filter(k=>r[k]!=null);
     if(ex.length){const m=Math.max(1,...ex.map(k=>Math.abs(r[k])));
-      x+='<div class="sec"><h3>Exchanges with neighbouring countries <small>export ← → import</small></h3><div class="ex">'+ex.map(k=>{const v=r[k],w=(Math.abs(v)/m*100).toFixed(1);
+      x+='<div class="sec"><h3>Commercial exchanges <small>schedules · export ← → import</small></h3><div class="ex">'+ex.map(k=>{const v=r[k],w=(Math.abs(v)/m*100).toFixed(1);
         return `<span>${NB[k][0]}</span><span class="bar l">${v<0?`<i style="width:${w}%;background:#4a7fb5"></i>`:''}</span><span class="bar">${v>0?`<i style="width:${w}%;background:#c2703a"></i>`:''}</span><span class="v num">${v>0?'+':''}${mw(v)}</span>`}).join('')+'</div></div>';}
     const g=R.get(t)||{};
     const list=Object.keys(REG).map(c=>[c,stats(g[c],false,t)]).filter(a=>a[1]).sort((a,b)=>a[1].ci-b[1].ci);
@@ -838,7 +887,7 @@ document.querySelector('aside').addEventListener('click',e=>{const b=e.target.cl
 $('back').addEventListener('click',()=>select(null));
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.key==='ArrowLeft'&&cur>0)setCur(cur-1);else if(e.key==='ArrowRight'&&cur<times.length-1)setCur(cur+1);else if(e.key==='Escape')select(null)});
-sizeMap();legend();loadLive();loadStatic();loadRX();loadEDF();setInterval(()=>{loadRX();loadEDF()},15*60*1000);
+sizeMap();legend();loadLive();loadStatic();loadRX();loadEDF();loadWx();setInterval(()=>{loadRX();loadEDF()},15*60*1000);setInterval(loadWx,30*60*1000);
 setInterval(loadLive,5*60*1000);
 }
 </script>
