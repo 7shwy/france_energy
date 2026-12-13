@@ -65,6 +65,8 @@ aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto
 .stats div{background:var(--card);padding:10px 12px}
 .stats span{display:block;font-size:11px;color:var(--mute)}
 .stats b{font-size:16px;font-weight:500}
+.stats small.stk{display:block;font-size:10.5px;color:var(--dim);margin-top:1px}
+.stkn{grid-column:1/-1;background:var(--card);margin:0;padding:7px 12px;font-size:11px;color:var(--dim);line-height:1.4}
 h3{font-size:12px;font-weight:500;color:var(--mute);margin:0 0 12px;display:flex;justify-content:space-between;gap:8px}
 h3 small{font-size:11px;color:var(--dim);font-weight:400}
 .mix{display:grid;gap:7px}
@@ -392,7 +394,7 @@ function stats(r,nat,t){
   const keys=nat?FN:FR,p=prod(r,keys),efT=thermEF(t);
   let ci=p?emis(r,keys,efT)/p:null;
   if(!nat){const n=natAt(t),cn=n?emis(n,FN,0)/prod(n,FN):ci,b=r.ech_physiques||0;if(b>0&&p+b>0)ci=(emis(r,keys,efT)+b*cn)/(p+b)}
-  return {p,c:r.consommation,b:r.ech_physiques,lowc:p?prod(r,LOWC)/p:null,ren:p?prod(r,REN)/p:null,ci,keys};
+  return {p,c:r.consommation,b:r.ech_physiques,pompage:r.pompage,lowc:p?prod(r,LOWC)/p:null,ren:p?prod(r,REN)/p:null,ci,keys};
 }
 function regAt(code,t){const g=R.get(t);if(g&&g[code])return g[code];for(let i=times.indexOf(t);i>=0;i--){const h=R.get(times[i]);if(h&&h[code])return h[code]}return null}
 function metroAt(code,t){const a=M.get(code);if(!a||!a.length)return null;let b=null;for(const x of a){if(x.t<=t)b=x;else break}return b||a[0]}
@@ -692,7 +694,7 @@ function hideTip(){$('tip').style.display='none'}
 function tipRegion(ev,code){
   if(!REG[code])return tip(ev,'<b>Corse</b><span>Réseau EDF SEI, absent des données RTE</span>');
   const s=stats((R.get(times[cur])||{})[code],false);
-  tip(ev,s?`<b>${esc(REG[code])}</b>${nf.format(s.ci)} gCO₂eq/kWh · bas-carbone ${pct(s.lowc)}<br>Conso ${mw(s.c)} · production ${mw(s.p)}<br><span>${s.b>0?'Importe':'Exporte'} ${mw(Math.abs(s.b))}</span>`:`<b>${esc(REG[code])}</b><span>Pas de donnée à cet instant</span>`);
+  tip(ev,s?`<b>${esc(REG[code])}</b>${nf.format(s.ci)} gCO₂eq/kWh · bas-carbone ${pct(s.lowc)}<br>Conso ${mw(s.c)}${(+s.pompage||0)<-1?' + pompage '+mw(-s.pompage):''} · production ${mw(s.p)}<br><span>${s.b>0?'Importe':'Exporte'} ${mw(Math.abs(s.b))}</span>`:`<b>${esc(REG[code])}</b><span>Pas de donnée à cet instant</span>`);
 }
 const tDH=t=>{const r=times[cur]??Date.now(),d=tDay.format(t);return(d===tDay.format(r)?'':d===tDay.format(r-864e5)?'hier ':d+' ')+tH.format(t)};
 /* interconnexions : flux physiques RTE (relais), positif = import */
@@ -823,7 +825,8 @@ function render(){
   if(!s){$('gauges').innerHTML='';$('stats').innerHTML='';$('mix').innerHTML='';$('extra').innerHTML='';drawCharts();return}
   $('gauges').innerHTML=gauge(0,nat&&r.taux_co2!=null?`Intensité carbone<br>RTE direct ${nf.format(r.taux_co2)} g`:'Intensité carbone<br>estimée',co2(s.ci||0),nf.format(s.ci),true)
     +gauge(s.lowc,'Bas-carbone','#2AA364',pct(s.lowc))+gauge(s.ren,'Renouvelable','#69D6F8',pct(s.ren));
-  $('stats').innerHTML=`<div><span>Consommation</span><b class="num">${mw(s.c)}</b></div><div><span>Production</span><b class="num">${mw(s.p)}</b></div><div><span>${s.b>0?'Importe':'Exporte'}</span><b class="num" style="color:${s.b>0?'#e0894f':'#6aa9ff'}">${mw(Math.abs(s.b))}</b></div>`;
+  const stk=Math.max(0,-(+r.pompage||0))+Math.max(0,-(+r.stockage_batterie||0));
+  $('stats').innerHTML=`<div><span>Consommation</span><b class="num">${mw(s.c)}</b>${stk>=1?`<small class="stk">+ ${mw(stk)} ${+r.pompage<0?'pompage':'stockage'}</small>`:''}</div><div><span>Production</span><b class="num">${mw(s.p)}</b></div><div><span>${s.b>0?'Importe':'Exporte'}</span><b class="num" style="color:${s.b>0?'#e0894f':'#6aa9ff'}">${mw(Math.abs(s.b))}</b></div>`+(stk>=1?`<p class="stkn">Solde RTE = consommation + ${+r.pompage<0?'pompage STEP':'stockage'}${+r.pompage<0&&-(+r.stockage_batterie||0)>=1?' + batteries':''} − production. La consommation affichée n'inclut pas l'électricité stockée.</p>`:'');
   $('mixsum').textContent=UNITM==='pct'?'100 % = '+mw(s.p):mw(s.p);
   $('mix').innerHTML=s.keys.filter(k=>(r[k]||0)>0||!['destockage_batterie','charbon','fioul'].includes(k)).map(k=>{const v=Math.max(0,r[k]||0),p=s.p?v/s.p:0;
     return `<div class="mr"><span>${ic(F[k][2],'color:'+F[k][1])}${F[k][0]}</span><span class="bar"><i style="width:${(p*100).toFixed(1)}%;background:${F[k][1]}"></i></span><span class="v num">${UNITM==='pct'?pct(p):mw(v)}</span><span class="p num">${UNITM==='pct'?mw(v):pct(p)}</span></div>`}).join('')
@@ -919,7 +922,7 @@ document.querySelector('aside').addEventListener('click',e=>{const b=e.target.cl
 $('back').addEventListener('click',()=>select(null));
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.key==='ArrowLeft'&&cur>0)setCur(cur-1);else if(e.key==='ArrowRight'&&cur<times.length-1)setCur(cur+1);else if(e.key==='Escape')select(null)});
-sizeMap();legend();loadLive();loadStatic();loadRX();loadEDF();loadWx();setInterval(()=>{loadRX();loadEDF()},15*60*1000);setInterval(loadWx,30*60*1000);
+sizeMap();legend();loadLive();loadStatic();loadRX();loadEDF();loadWx();setInterval(()=>{loadRX();loadEDF()},5*60*1000);setInterval(loadWx,15*60*1000);
 setInterval(loadLive,5*60*1000);
 }
 </script>

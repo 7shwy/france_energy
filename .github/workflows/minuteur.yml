@@ -1,6 +1,6 @@
 name: Minuteur du relais
 # Le cron de relais.yml n'est pas déclenché par GitHub sur ce dépôt.
-# Ce minuteur lance relais.yml toutes les 15 min (pas des flux RTE) pendant ~5 h 40, puis se relance lui-même.
+# Ce minuteur lance relais.yml toutes les 5 min pendant ~5 h 40, puis se relance lui-même.
 on:
   workflow_dispatch:
   schedule:
@@ -19,12 +19,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Lancer le relais toutes les 15 min
+      - name: Lancer le relais toutes les 5 min
         run: |
           fin=$(( $(date +%s) + 340*60 ))
           while [ $(date +%s) -lt $fin ]; do
             gh workflow run relais.yml --ref main && echo "relais lancé $(date -u +%H:%M)" || echo "échec du lancement"
-            sleep 900
+            sleep 300
           done
       - name: Se relancer
         if: always()
