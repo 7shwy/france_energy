@@ -150,7 +150,7 @@ details a{color:inherit}
 .seg button{height:22px;min-width:30px;border:0;background:none;border-radius:4px;font-size:11px;color:var(--dim);cursor:pointer;padding:0 7px}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink)}
 .rx{display:grid;gap:5px;margin-top:10px}
-.rx div{display:grid;grid-template-columns:5.2em minmax(0,1fr) 4.4em;gap:8px;align-items:center;font-size:12px}
+.rx div{display:grid;grid-template-columns:minmax(5.2em,auto) minmax(0,1fr) 5.4em;gap:8px;align-items:center;font-size:12px}
 .rx .bar{height:6px;background:#1a1726;border-radius:3px;overflow:hidden}
 .rx .bar i{display:block;height:100%;background:linear-gradient(90deg,#5b3fb8,#b79cff);border-radius:3px}
 .rx .off{color:var(--dim)}
@@ -303,7 +303,8 @@ function linkG(){if(!RX||!RX.gnames||!PLANTS.length)return;for(const p of PLANTS
   RX.gnames.forEach((n,i)=>{const e=GMAP.find(x=>x[0].test(n));if(!e)return;let best=null;for(const p of PLANTS)if(p.m===e[2]&&e[1].test(normS(p.com))&&(!best||p.pmax>best.pmax))best=p;if(best)(best.gi=best.gi||[]).push(i)})}
 function rxG(p,t){if(!RX||!RX.gv||!p.gi)return null;const h=rxHour(t??times[cur]);if(h<0||!RX.gv[h])return null;
   const u=p.gi.map(i=>{const v=RX.gv[h][i];return{n:RX.gnames[i],v,pmax:RX.gpmax[i]||100,on:v!=null&&v>1}});
-  return{u,mw:u.reduce((a,x)=>a+(x.v||0),0),cap:u.reduce((a,x)=>a+x.pmax,0),t:RX.t[h]}}
+  const stp=p.m==='hydro storage';if(!stp)for(const x of u)if(x.v!=null&&x.v<0)x.v=0;
+  return{u,mw:u.reduce((a,x)=>a+(x.v||0),0),cap:u.reduce((a,x)=>a+x.pmax,0),t:RX.t[h],full:true}}
 function wtSpeed(p){const f=windLF(p);if(f==null)return 1;return f<0.02?0:f<0.25?1:f<0.6?2:3}
 /* logo nucléaire : trèfle violet + pastille = réacteurs en production */
 const NUCS=new Set();
@@ -652,7 +653,7 @@ function plantInfo(p){const x=p.m==='nuclear'?rxSite(p):null;if(x)return{lf:x.ca
   const lf=plantLF(p),u=p.m==='nuclear'?Math.max(p.u,p.n):p.m==='solar'?p.u:p.n,lab=UNIT[p.m];
   let run=null;if(lf!=null&&u){run=lf<0.03?0:Math.max(1,Math.min(u,Math.round(u*lf+0.2)))}
   return {lf,u,lab,run,prod:lf==null?null:p.pmax*lf};}
-function rxList(x,lab='Réacteur'){return '<div class="rx">'+x.u.map(u=>{const f=Math.max(0,Math.min(1,(u.v||0)/u.pmax));return `<div><span class="${u.on?'':'off'}">${lab} ${esc(u.n.replace(/^(ADP )?(\S+).*$/,(m,a,b)=>/^\d+$|^A\d/.test(b)?b:u.n.replace(/.*\s/,'')))}</span><span class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></span><span class="num ${u.on?'':'off'}" style="text-align:right${u.st==='maint'?';color:#d0a862':''}" title="${u.o?esc((u.o[1]==='F'?'Arrêt fortuit':'Arrêt planifié')+' · '+u.o[2]+' · fin prévue '+fmtEnd(u.o[4])):''}">${u.on?(UNITM==='pct'?pct(f):mw(u.v)):u.v!=null&&u.v<-1?'pompage '+mw(-u.v):u.st==='maint'?'maintenance':'arrêt'}</span></div>${u.st==='maint'?`<div class="note">jusqu'au ${fmtEnd(u.o[4])} selon EDF</div>`:u.st==='lim'?`<div class="note">puissance limitée pour maintenance (${mw(u.o[5])} dispo.)</div>`:''}`}).join('')+`</div><div class="src">${lab==='Réacteur'?'Maintenance : indisponibilités déclarées par EDF. ':''}RTE, production réalisée par groupe · créneau ${tH.format(x.t)}–${tH.format(x.t+3600e3)}</div>`}
+function rxList(x,lab='Réacteur'){return '<div class="rx">'+x.u.map(u=>{const f=Math.max(0,Math.min(1,(u.v||0)/u.pmax));return `<div><span class="${u.on?'':'off'}">${x.full?esc(title(u.n)):lab+' '+esc(u.n.replace(/^(ADP )?(\S+).*$/,(m,a,b)=>/^\d+$|^A\d/.test(b)?b:u.n.replace(/.*\s/,'')))}</span><span class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></span><span class="num ${u.on?'':'off'}" style="text-align:right${u.st==='maint'?';color:#d0a862':''}" title="${u.o?esc((u.o[1]==='F'?'Arrêt fortuit':'Arrêt planifié')+' · '+u.o[2]+' · fin prévue '+fmtEnd(u.o[4])):''}">${u.on?(UNITM==='pct'?pct(f):mw(u.v)):u.v!=null&&u.v<-1?'pompage '+mw(-u.v):u.st==='maint'?'maintenance':'arrêt'}</span></div>${u.st==='maint'?`<div class="note">jusqu'au ${fmtEnd(u.o[4])} selon EDF</div>`:u.st==='lim'?`<div class="note">puissance limitée pour maintenance (${mw(u.o[5])} dispo.)</div>`:''}`}).join('')+`</div><div class="src">${lab==='Réacteur'?'Maintenance : indisponibilités déclarées par EDF. ':''}RTE, production réalisée par groupe · créneau ${tH.format(x.t)}–${tH.format(x.t+3600e3)}</div>`}
 function plantRows(p){const x=plantInfo(p);
   return `<div class="tipg"><span>Puissance installée</span><em class="num">${mw(p.pmax)}</em><span>${x.lab}</span><em class="num">${x.u||'—'}</em>${x.run==null&&(x.wind||x.nodata)?'':x.gen?`<span>Groupes en fonctionnement</span><em class="num">${x.run} / ${x.u}</em>`:`<span>${x.lab} en fonctionnement</span><em class="num">${x.run==null?'—':(x.real?'':'≈ ')+x.run+' / '+x.u}</em>`}<span>${x.prod!=null&&x.prod<-1?'Pompage':'Puissance produite'}</span><em class="num">${x.nodata?'non publiée':x.prod==null?'—':x.prod<-1?mw(-x.prod):(x.real?'':'≈ ')+(UNITM==='pct'&&x.lf!=null?pct(x.lf)+' de la capacité':mw(x.prod))}</em></div>`}
 function tipPlant(ev,p){tip(ev,`<b>${esc(plantName(p))}</b><span>${esc(PM[p.m][0])} · ${esc(p.com)}</span>${plantRows(p)}<span style="display:block;margin-top:5px;font-size:11px">${p.m==='nuclear'&&rxSite(p)?'Mesuré par RTE, réacteur par réacteur':isW(p)?(rxWind(p)?'Mesuré par RTE, parc par parc':"RTE ne publie pas la production de ce parc. L'hélice suit l'éolien mesuré dans la région."):rxG(p)?'Mesuré par RTE, groupe par groupe':p.m==='nuclear'?"≈ estimé d'après le taux de charge régional (RTE)":'Production non publiée par RTE pour cette centrale'}</span>`)}
