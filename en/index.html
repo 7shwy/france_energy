@@ -159,9 +159,10 @@ details a{color:inherit}
 #map .pl:hover .rg2{stroke-width:2}
 #map .pl.idle{opacity:.45}
 #map .pl.stp.idle{opacity:.75}
-#map .pl.pump .rg2{stroke:#46d3ff!important;stroke-width:2;stroke-dasharray:3 2;animation:pumpd 1.1s linear infinite}
+#map .pl.pump .rg2{stroke:#46d3ff!important;stroke-width:2;stroke-dasharray:3 2;transform-box:fill-box;transform-origin:center;animation:wtspin 6s linear infinite;will-change:transform}
 #map .pl.turb .rg2{stroke:#7cc4ff!important;stroke-width:2}
 @keyframes pumpd{to{stroke-dashoffset:-10}}
+.wtr{transform-box:fill-box;transform-origin:center;animation:wtspin 3s linear infinite;will-change:transform}@keyframes wtspin{to{transform:rotate(360deg)}}#map.moving .wtr{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#map .pl.pump .rg2{animation:none}}
 #map .sp{text-anchor:middle;font-weight:600;paint-order:stroke;stroke:#0b0c0e;stroke-linejoin:round;pointer-events:none;letter-spacing:.01em}
 #map .sp.pump{fill:#46d3ff}#map .sp.turb{fill:#a9d3ff}#map .sp.off{fill:#8b9097}
@@ -197,7 +198,7 @@ details a{color:inherit}
 .ex.fx svg{display:block}
 #map .n400{fill:none;stroke:#ff5a6e;stroke-width:1.3;stroke-opacity:.9;vector-effect:non-scaling-stroke}
 #map .n225{fill:none;stroke:#ffb340;stroke-width:.7;stroke-opacity:.75;vector-effect:non-scaling-stroke}
-#map .np circle{fill:#fff;stroke:#ff5a6e;stroke-width:1;vector-effect:non-scaling-stroke;cursor:help}
+#map .np path{fill:#fff;stroke:#ff5a6e;stroke-width:1;vector-effect:non-scaling-stroke;cursor:help}#map.moving *{animation-play-state:paused!important}#map.moving .n225,#map.moving .n400,#map.moving .riv,#map.moving .np path{shape-rendering:optimizeSpeed}
 #map .riv{fill:none;stroke:#3d9cff;stroke-width:1.6;stroke-opacity:.9;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:help}
 #map .riv:hover{stroke-width:3}
 #map .pin{fill:#fff;stroke:#0e0f11;vector-effect:non-scaling-stroke}
@@ -336,9 +337,10 @@ function wtId(sp){const id='wt-'+sp;if(WTS.has(id))return id;WTS.add(id);
   sy.append('path').attr('d','M-.55 -2 L-1.3 11 H1.3 L.55 -2 Z').attr('fill','currentColor').attr('opacity',sp?0.9:0.55);
   const b=sy.append('g').attr('transform','translate(0,-2.6)');const r=b.append('g');
   for(const a of [0,120,240])r.append('path').attr('transform',`rotate(${a})`).attr('d','M0 -.2 C1.3 -2.5 1 -6.5 0 -9.6 C-.5 -6.5 -.7 -2.5 0 -.2 Z').attr('fill',sp?'#e8fbff':'currentColor').attr('opacity',sp?0.95:0.55);
-  if(sp&&!RM)r.append('animateTransform').attr('attributeName','transform').attr('type','rotate').attr('from',0).attr('to',360).attr('dur',WT_DUR[sp]+'s').attr('repeatCount','indefinite');
-  b.append('circle').attr('r',1.15).attr('fill',sp?'#ffffff':'currentColor').attr('opacity',sp?1:0.6);
+  if(sp&&!RM)r.remove();
+  if(!(sp&&!RM))b.append('circle').attr('r',1.15).attr('fill',sp?'#ffffff':'currentColor').attr('opacity',sp?1:0.6);
   return id}
+function wtRot(sel,d){const sp=isW(d)?wtSpeed(d):0;const w=sel.select('g.wtd').style('display',sp&&!RM?null:'none');if(sp&&!RM)w.select('g.wtr').style('animation-duration',WT_DUR[sp]+'s')}
 const isW=p=>p.m==='wind'||p.m==='offshore';
 const OFFRX=[[/BRIEUC/i,'Baie de Saint-Brieuc'],[/VENT-DES-ILES/i,'Yeu-Noirmoutier'],[/DIEPPE|TREPORT/i,'Dieppe-Le Tréport'],[/GUERANDE/i,'Saint-Nazaire'],[/FECAMP/i,'Fécamp']];
 function offKey(p){return p.m==='offshore'&&p.name?p.name.replace(/^Offshore wind farm · /,''):null}
@@ -549,7 +551,10 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SHOWN=new Set(['nuclear','hydro storage']);
 const PORDER=['nuclear','hydro','hydro storage','wind','offshore','solar','biomass','gas','coal','oil','battery storage'];
 let W0=800,H0=700,T=d3.zoomIdentity,CEN={};
-const zoom=d3.zoom().scaleExtent([1,60]).on('zoom',ev=>{T=ev.transform;zg.attr('transform',T);rescale()});
+let RSQ=0,RSK=-1;function schedRescale(){if(!RSQ)RSQ=requestAnimationFrame(()=>{RSQ=0;RSK=T.k;rescale()})}
+const zoom=d3.zoom().scaleExtent([1,60]).on('start',()=>{svg.classed('moving',true);try{svg.node().pauseAnimations()}catch(e){}})
+  .on('zoom',ev=>{T=ev.transform;zg.attr('transform',T);if(T.k!==RSK)schedRescale()})
+  .on('end',()=>{svg.classed('moving',false);try{svg.node().unpauseAnimations()}catch(e){}if(T.k!==RSK)schedRescale()});
 svg.call(zoom).on('dblclick.zoom',null);
 gR.selectAll('path').data(feats).join('path').attr('class',d=>REG[d.properties.code]?'rg':'rg off')
   .on('mousemove',(ev,d)=>tipRegion(ev,d.properties.code)).on('mouseleave',hideTip)
@@ -581,7 +586,7 @@ function placeStatic(){
   gC.selectAll('text').text(d=>d.n);
   gM.selectAll('circle').data(METROS,d=>d.code).join('circle').attr('class','mt').attr('cx',d=>d.xy[0]).attr('cy',d=>d.xy[1])
     .on('mousemove',(ev,d)=>tipMetro(ev,d)).on('mouseleave',hideTip).on('click',(ev,d)=>{ev.stopPropagation();showMetro(d)});
-  gP.selectAll('g').data(PLANTS,d=>d.com+d.m+(d.name||'')).join(en=>{const g=en.append('g').attr('class','pl');g.append('circle').attr('class','rg2');g.append('use');return g}).classed('nuc',d=>d.m==='nuclear').classed('stp',d=>d.m==='hydro storage').each(function(d){if(d.m==='nuclear'&&d3.select(this).select('text.rc').empty())d3.select(this).append('text').attr('class','rc');if(d.m==='hydro storage'&&d3.select(this).select('text.sp').empty())d3.select(this).append('text').attr('class','sp')})
+  gP.selectAll('g').data(PLANTS,d=>d.com+d.m+(d.name||'')).join(en=>{const g=en.append('g').attr('class','pl');g.append('circle').attr('class','rg2');g.append('use');const w=g.append('g').attr('class','wtd').style('display','none'),r=w.append('g').attr('class','wtr');r.append('circle').attr('r',9.6).attr('fill','none');for(const a of [0,120,240])r.append('path').attr('transform',`rotate(${a})`).attr('d','M0 -.2 C1.3 -2.5 1 -6.5 0 -9.6 C-.5 -6.5 -.7 -2.5 0 -.2 Z').attr('fill','#e8fbff').attr('opacity',0.95);w.append('circle').attr('r',1.15).attr('fill','#fff');return g}).classed('nuc',d=>d.m==='nuclear').classed('stp',d=>d.m==='hydro storage').each(function(d){if(d.m==='nuclear'&&d3.select(this).select('text.rc').empty())d3.select(this).append('text').attr('class','rc');if(d.m==='hydro storage'&&d3.select(this).select('text.sp').empty())d3.select(this).append('text').attr('class','sp')})
     .attr('transform',d=>`translate(${d.xy})`)
     .on('mousemove',(ev,d)=>tipPlant(ev,d)).on('mouseleave',hideTip).on('click',(ev,d)=>{ev.stopPropagation();showPlant(d)});
   gP.selectAll('circle.rg2').attr('stroke',d=>PM[d.m][1]);
@@ -607,7 +612,7 @@ function rescale(){
   gP.selectAll('circle.rg2').attr('r',d=>rP(d.pmax)*nk(d)/k);
   gP.selectAll('text.sp').style('display',function(){return this.classList.contains('off')&&k<2.5?'none':null}).attr('font-size',10.5/k).attr('stroke-width',2.2/k).attr('y',d=>(rP(d.pmax)*nk(d)+12)/k);
   gP.selectAll('text.rc').style('display',k>=1.8?null:'none').attr('font-size',10/k).attr('stroke-width',2.5/k).attr('y',d=>(rP(d.pmax)*nk(d)+11)/k);
-  gP.selectAll('use').each(function(d){const r=rP(d.pmax)*nk(d),s=r*(d.m==='nuclear'?2.7:isW(d)?1.6:1.15);d3.select(this).attr('width',s/k).attr('height',s/k).attr('x',-s/2/k).attr('y',-s/2/k)});
+  gP.selectAll('use').each(function(d){const r=rP(d.pmax)*nk(d),s=r*(d.m==='nuclear'?2.7:isW(d)?1.6:1.15);d3.select(this).attr('width',s/k).attr('height',s/k).attr('x',-s/2/k).attr('y',-s/2/k);if(isW(d))d3.select(this.parentNode).select('g.wtd').attr('transform',`translate(0,${-2.6*s/24/k}) scale(${s/24/k})`)});
   const lf=Math.max(0,Math.min(1,(2.8-k)/1.2));
   gL.style('display',lf<=0?'none':null).attr('opacity',lf);
   lab.select('text.n').attr('font-size',10.5*SC()/k).attr('y',-3/k);
@@ -616,7 +621,9 @@ function rescale(){
   gF.style('display',on('lflows')?null:'none');gX.style('display',on('lflows')?null:'none');
   gF.selectAll('g.ar').attr('transform',d=>`translate(${d.xy}) rotate(${d.ang}) scale(${d.s*Math.min(gk,1.4)/k})`);
   gC.selectAll('circle.pin').attr('r',4/k);
-  gN.selectAll('g.np circle').attr('r',d=>(d[2]===400?2.2:1.5)*Math.min(gk,1.6)/k).style('display',d=>d[2]===400||k>=3?null:'none');
+  if(NET&&NET.pq){const rr=v=>v*Math.min(gk,1.6)/k,ring=(r)=>p=>`M${p.x-r},${p.y}a${r},${r} 0 1,0 ${2*r},0a${r},${r} 0 1,0 ${-2*r},0`;
+    gN.select('path.np4').attr('d',NET.pp.filter(p=>p.kv===400).map(ring(rr(2.2))).join(''));
+    gN.select('path.np2').attr('d',k>=3?NET.pp.filter(p=>p.kv!==400).map(ring(rr(1.5))).join(''):'')}
   gW.selectAll('g.wx').attr('transform',d=>`translate(${proj(d.p.ll)}) scale(${SC()*Math.min(gk,1.6)/k})`);
 }
 const ZB=()=>svg.transition().duration(350);
@@ -701,7 +708,7 @@ function drawMap(){
   gP.selectAll('g.pl').each(function(d){d.lf=plantLF(d);let idle=d.lf!=null&&d.lf<0.03;if(d.m==='nuclear'){const pat=atomPat(d);idle=!pat.includes('1');d3.select(this).select('use').attr('href','#'+nucId(pat));d3.select(this).select('text.rc').text(pat.split('').filter(c=>c==='1').length+'/'+pat.length)}
     if(!isW(d)&&d.m!=='nuclear'){const g=rxG(d);idle=!!g&&Math.abs(g.mw)<=1}
     if(d.m==='hydro storage'){const s=stepState(d);d3.select(this).classed('pump',s.k==='pump').classed('turb',s.k==='turb').select('text.sp').text(s.lab).attr('class','sp '+s.k).style('display',s.k==='off'&&T.k<2.5?'none':null)}
-    if(isW(d)){const sp=wtSpeed(d);idle=sp===0;d3.select(this).select('use').attr('href','#'+wtId(sp))}d3.select(this).classed('idle',idle)});
+    if(isW(d)){const sp=wtSpeed(d);idle=sp===0;d3.select(this).select('use').attr('href','#'+wtId(sp))}wtRot(d3.select(this),d);d3.select(this).classed('idle',idle)});
   drawSel();legend();plantLegend();drawFlows();drawWx();
 }
 
@@ -771,8 +778,10 @@ function drawNet(){const show=onL('lnet')&&NET&&NET!=='…';gN.style('display',s
     gN.append('path').attr('class','n225').on('mousemove',ev=>tip(ev,'<b>225 kV line</b><span>Route © OpenStreetMap contributors</span>')).on('mouseleave',hideTip);
     gN.append('path').attr('class','n400').on('mousemove',ev=>tip(ev,'<b>400 kV line</b><span>Route © OpenStreetMap contributors</span>')).on('mouseleave',hideTip);gN.append('g').attr('class','np')}
   gN.select('path.n225').attr('d',path(NET.g2)).style('display',NSHOW.has('225')?null:'none');gN.select('path.n400').attr('d',path(NET.g4)).style('display',NSHOW.has('400')?null:'none');gN.select('g.np').style('display',NSHOW.has('postes')?null:'none');
-  gN.select('g.np').selectAll('circle').data(NET.postes).join('circle').attr('cx',p=>proj(p)[0]).attr('cy',p=>proj(p)[1])
-    .on('mousemove',(ev,p)=>tip(ev,`<b>${esc(p[3]||'Substation')}</b>${p[2]} kV substation<br><span>© OpenStreetMap contributors</span>`)).on('mouseleave',hideTip);
+  NET.pp=NET.postes.map(p=>{const xy=proj(p);return{x:xy[0],y:xy[1],kv:p[2],p}});NET.pq=d3.quadtree(NET.pp,d=>d.x,d=>d.y);
+  {const np=gN.select('g.np');if(np.select('path').empty()){np.append('path').attr('class','np2');np.append('path').attr('class','np4')}
+    np.on('mousemove',ev=>{const [x,y]=d3.pointer(ev,np.node());const q=NET.pq.find(x,y,10/T.k);if(!q||(q.kv!==400&&T.k<3))return hideTip();const p=q.p;
+      tip(ev,`<b>${esc(p[3]||'Substation')}</b>${p[2]} kV substation<br><span>© OpenStreetMap contributors</span>`)}).on('mouseleave',hideTip)}
   rescale()}
 function drawRiv(){const show=onL('lriv')&&RIV&&RIV!=='…';gV.style('display',show?null:'none');if(!show)return;
   gV.selectAll('path').data(RIV.features).join('path').attr('class','riv').attr('d',path).on('mousemove',(ev,f)=>tip(ev,`<b>${esc(f.properties.n)}</b><span>Natural Earth</span>`)).on('mouseleave',hideTip)}
