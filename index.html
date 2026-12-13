@@ -157,7 +157,7 @@ details a{color:inherit}
 #map .pl .rg2{fill:#15171a;fill-opacity:.9;stroke-width:1.2;stroke-opacity:.9;vector-effect:non-scaling-stroke}
 #map .pl use{pointer-events:none}
 #map .pl:hover .rg2{stroke-width:2}
-#map .pl.idle{opacity:.45}#map .hashl .pl:not(.hl){opacity:.35}#map .pl.hl{opacity:1!important}#map .pl.hl .rg2,#map .pl.nuc.hl .rg2{fill:var(--hlf);fill-opacity:1;stroke:#fff!important;stroke-width:1.8}#map .pl.hl use{color:#3b2a75!important}#map .pl.hl:not(.nuc) use{color:color-mix(in srgb,var(--hlc) 30%,#111)!important}#map .pl .hlr{fill:none;stroke:var(--hlc);stroke-width:2.2;vector-effect:non-scaling-stroke;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:hlb 2s ease-in-out infinite;will-change:transform,opacity}@keyframes hlb{0%,100%{transform:scale(.9);opacity:.55}50%{transform:scale(1.18);opacity:1}}#map.moving .hlr{animation-play-state:paused}#map .pl.hl .wtr path,#map .pl.hl .wtd>circle{fill:color-mix(in srgb,var(--hlc) 30%,#111)}
+#map .pl.idle{opacity:.45}#map .hashl .pl:not(.hl){opacity:.35}#map .pl.hl{opacity:1!important}#map .pl.hl .rg2,#map .pl.nuc.hl .rg2{fill:var(--hlf);fill-opacity:1;stroke:#fff!important;stroke-width:1.8}#map .pl.hl use{color:#3b2a75!important}#map .pl.hl:not(.nuc) use{color:color-mix(in srgb,var(--hlc) 30%,#111)!important}#map .pl .hlr{fill:none;stroke:var(--hlc);stroke-width:2.2;vector-effect:non-scaling-stroke;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:hlb 2s ease-in-out infinite;will-change:transform,opacity}@keyframes hlb{0%,100%{transform:scale(.9);opacity:.55}50%{transform:scale(1.18);opacity:1}}#map.moving .hlr{animation-play-state:paused}#map .hc .hlr{fill:none;stroke:#fff;stroke-width:2.2;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;animation:hlb 2s ease-in-out infinite;will-change:transform,opacity}#map .hcd{fill:#fff;stroke:#0e0f11;stroke-width:1.5;vector-effect:non-scaling-stroke}#map .hashl>g:not(.hl) .ct,#map .hashl>circle.mt:not(.hl){opacity:.35}#map .hashl>g:not(.hl) .cl{opacity:.5}#map g.hl>text.cl{display:inline!important;fill:#fff;font-weight:600}#map circle.mt.hl{fill-opacity:.45;stroke:#fff;stroke-opacity:1;stroke-width:2}#map .pl.hl .wtr path,#map .pl.hl .wtd>circle{fill:color-mix(in srgb,var(--hlc) 30%,#111)}
 #map .pl.stp.idle{opacity:.75}
 #map .pl.pump .rg2{stroke:#46d3ff!important;stroke-width:2;stroke-dasharray:3 2;transform-box:fill-box;transform-origin:center;animation:wtspin 6s linear infinite;will-change:transform}
 #map .pl.turb .rg2{stroke:#7cc4ff!important;stroke-width:2}
@@ -609,6 +609,8 @@ function rescale(){
   gP.selectAll('g.pl').style('display',d=>SHOWN.has(d.m)&&((d.m==='solar'||d.m==='wind')?d.pmax>=smallMin:true)?null:'none');
   const nk=d=>(d===HL?1.45:1)*(d.m==='nuclear'?1.25*Math.min(gk,2.6):Math.min(gk,1.6));
   gP.selectAll('circle.hlr').attr('r',d=>rP(d.pmax)*nk(d)*1.3/k);
+  gH.selectAll('g.hc').each(function(d){const g=d3.select(this);let r=4.5;if(d.kind==='metro'){const v=metroAt(d.o.code,times[cur]);r=(3+Math.sqrt(v?v.v:100)/6)*SC()*gk}else r=Math.max(4.5,rC(d.o.pop||0)*gk*1.4);
+    g.select('circle.hcd').attr('r',(d.kind==='metro'?0:r)/k);g.select('circle.hlr').attr('r',(r*1.3+5)/k);if(d.kind==='city')gC.select('g.hl text.cl').attr('x',(r*1.3+9)/k)});
   gP.selectAll('circle.rg2').attr('r',d=>rP(d.pmax)*nk(d)/k);
   gP.selectAll('text.sp').style('display',function(){return this.classList.contains('off')&&k<2.5?'none':null}).attr('font-size',10.5/k).attr('stroke-width',2.2/k).attr('y',d=>(rP(d.pmax)*nk(d)+12)/k);
   gP.selectAll('text.rc').style('display',k>=1.8?null:'none').attr('font-size',10/k).attr('stroke-width',2.5/k).attr('y',d=>(rP(d.pmax)*nk(d)+11)/k);
@@ -814,8 +816,10 @@ function tipPlant(ev,p){const ss=p.m==='hydro storage'?stepState(p):null;tip(ev,
 function tipCity(ev,c){tip(ev,`<b>${esc(c.n)}</b>≈ ${mw(cityEst(c))} <span>· ${nf.format(c.pop)} hab.</span>`)}
 function tipMetro(ev,m){const v=metroAt(m.code,times[cur]);tip(ev,`<b>${esc(m.n)}</b>${v?`${mw(v.v)} <span>mesure RTE · ${tDH(v.t)}</span>`:'<span>Pas de mesure récente</span>'}`)}
 function card(html,p){pin=p;$('cardb').innerHTML=html;$('card').style.display='block';drawPin();hiPlant()}
-let HL=null;
-function hiPlant(){const o=pin&&pin.kind==='plant'?pin.o:null;const ch=o!==HL;HL=o;gP.classed('hashl',!!o);
+let HL=null,HLC=null;const gH=zg.append('g').attr('class','hlg').style('pointer-events','none');
+function hiPlant(){const o=pin&&pin.kind==='plant'?pin.o:null;const cp=pin&&(pin.kind==='city'||pin.kind==='metro')?pin:null;let ch=o!==HL||(cp&&cp.o)!==(HLC&&HLC.o);HL=o;HLC=cp;
+  gC.classed('hashl',!!cp).selectAll('g').classed('hl',d=>!!cp&&cp.kind==='city'&&d===cp.o);gM.classed('hashl',!!cp).selectAll('circle.mt').classed('hl',d=>!!cp&&cp.kind==='metro'&&d===cp.o);
+  gH.selectAll('g.hc').data(cp?[cp]:[],d=>d.kind+(d.o.code||d.o.n)).join(en=>{const g=en.append('g').attr('class','hc');g.append('circle').attr('class','hlr');g.append('circle').attr('class','hcd');return g}).attr('transform',d=>`translate(${proj(d.ll)})`);gP.classed('hashl',!!o);
   gP.selectAll('g.pl').classed('hl',d=>d===o).each(function(d){const g=d3.select(this);
     if(d!==o){g.select('circle.hlr').remove();g.style('--hlf',null).style('--hlc',null);return}
     const c=PM[d.m][1];g.style('--hlf',d3.interpolateRgb(c,'#ffffff')(0.82)).style('--hlc',d3.interpolateRgb(c,'#ffffff')(0.45));
