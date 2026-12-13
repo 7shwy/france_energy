@@ -427,7 +427,8 @@ function stats(r,nat,t){
   return {p,c:r.consommation,b:r.ech_physiques,pompage:r.pompage,lowc:p?prod(r,LOWC)/p:null,ren:p?prod(r,REN)/p:null,ci,keys};
 }
 function regAt(code,t){const g=R.get(t);if(g&&g[code])return g[code];for(let i=times.indexOf(t);i>=0;i--){const h=R.get(times[i]);if(h&&h[code])return h[code]}return null}
-function metroAt(code,t){const a=M.get(code);if(!a||!a.length)return null;let b=null;for(const x of a){if(x.t<=t)b=x;else break}return b||a[0]}
+function metroAt(code,t){const a=M.get(code);if(!a||!a.length)return null;let b=null;for(const x of a){if(x.t<=t)b=x;else break}const ref=(times.length&&cur===times.length-1)?Math.max(Date.now(),t):t;if(!b||ref-b.t>METRO_MAX)return null;return b}
+const METRO_MAX=6*3600e3;
 
 /* transferts estimés */
 const NODES=[...Object.keys(REG),...Object.keys(NB)];
@@ -624,7 +625,7 @@ function rescale(){
   gC.selectAll('g').style('display',d=>d.pop>=cityMin?null:'none');
   gC.selectAll('circle').attr('r',d=>rC(d.pop)*gk/k);
   gC.selectAll('text').style('display',d=>d.pop>=labMin?null:'none').attr('font-size',10.5/k).attr('x',d=>(rC(d.pop)*gk+4)/k).attr('y',3.5/k).attr('stroke-width',2.5/k);
-  gM.selectAll('circle').attr('r',d=>{const v=metroAt(d.code,times[cur]);return(3+Math.sqrt(v?v.v:100)/6)*SC()*gk/k});
+  gM.selectAll('circle').attr('display',d=>metroAt(d.code,times[cur])?null:'none').attr('r',d=>{const v=metroAt(d.code,times[cur]);return(3+Math.sqrt(v?v.v:100)/6)*SC()*gk/k});
   const smallMin=k<1.8?40:k<3?15:0;
   gP.selectAll('g.pl').style('display',d=>SHOWN.has(d.m)&&((d.m==='solar'||d.m==='wind')?d.pmax>=smallMin:true)?null:'none');
   const nk=d=>(d===HL?1.45:1)*(d.m==='nuclear'?1.25*Math.min(gk,2.6):Math.min(gk,1.6));
@@ -924,8 +925,9 @@ function render(){
 function regionOf(m){let best=null,bd=1e9;for(const c of CITIES){const d=Math.hypot(c.ll[0]-m.ll[0],c.ll[1]-m.ll[1]);if(d<bd){bd=d;best=c}}return best?best.r:null}
 function metroList(list){
   const t=times[cur],rows=list.map(m=>[m,metroAt(m.code,t)]).filter(a=>a[1]).sort((a,b)=>b[1].v-a[1].v);
-  if(!rows.length)return'';
-  return '<div class="sec"><h3>Metropolitan areas <small>RTE measurement · published around 0:00 and 18:00</small></h3><div class="lst">'
+  const H='<div class="sec"><h3>Metropolitan areas <small>RTE measurement · published around 0:00 and 18:00 · hidden after 6 h</small></h3>';
+  if(!rows.length)return list.length?H+'<p class="mnote" style="font-size:12px;color:var(--mute);margin:4px 0 0;line-height:1.4">No measurement less than 6 h old: RTE only publishes metropolitan consumption around 0:00 and 18:00. They will reappear at the next release.</p></div>':'';
+  return H+'<div class="lst">'
     +rows.map(([m,v])=>`<button class="li" type="button" data-m="${m.code}"><span>${esc(m.n.replace(/^Métropole (du |de |d')?/,'').replace(/^Eurométropole de /,''))}</span><span class="m num">${tDH(v.t)}</span><span class="num" style="min-width:4.6em;text-align:right">${mw(v.v)}</span></button>`).join('')+'</div></div>';
 }
 $('extra').addEventListener('click',e=>{
