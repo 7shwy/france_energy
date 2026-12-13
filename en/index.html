@@ -941,7 +941,19 @@ document.querySelector('aside').addEventListener('click',e=>{const b=e.target.cl
 $('back').addEventListener('click',()=>select(null));
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.key==='ArrowLeft'&&cur>0)setCur(cur-1);else if(e.key==='ArrowRight'&&cur<times.length-1)setCur(cur+1);else if(e.key==='Escape')select(null)});
-sizeMap();legend();loadLive();loadStatic();loadRX();loadEDF();loadWx();setInterval(()=>{loadRX();loadEDF()},5*60*1000);setInterval(loadWx,15*60*1000);
+const UIK='france-energy-ui-v1';
+function saveUI(){try{localStorage.setItem(UIK,JSON.stringify({fl:on('lflows'),ci:on('lcities'),pl:[...SHOWN],wx:WXM,net:[...NSHOW],riv:onL('lriv'),mode,u:UNITM}))}catch(e){}}
+function restoreUI(){let s=null;try{s=JSON.parse(localStorage.getItem(UIK)||'null')}catch(e){}if(!s||typeof s!=='object')return;
+  if(s.fl===false&&on('lflows'))$('lflows').click();if(s.ci===false&&on('lcities'))$('lcities').click();
+  if(Array.isArray(s.pl)){SHOWN.clear();s.pl.filter(m=>PM[m]).forEach(m=>SHOWN.add(m));afterShown()}
+  if(s.wx===1||s.wx===2)for(let i=0;i<s.wx;i++)$('lwx').click();
+  if(Array.isArray(s.net)){const ok=s.net.filter(k=>NOPT.some(o=>o[0]===k));if(ok.length){NSHOW.clear();ok.forEach(k=>NSHOW.add(k));netSel()}}
+  if(s.riv===true&&!onL('lriv'))toggleL('lriv');
+  if(typeof s.mode==='string'&&[...$('mode').options].some(o=>o.value===s.mode)){$('mode').value=s.mode;mode=s.mode}
+  if(s.u==='pct'||s.u==='mw'){UNITM=s.u;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.u===UNITM?'true':'false'))}
+  legend()}
+sizeMap();legend();restoreUI();document.addEventListener('click',()=>setTimeout(saveUI,0),true);document.addEventListener('change',()=>setTimeout(saveUI,0),true);
+loadLive();loadStatic();loadRX();loadEDF();loadWx();setInterval(()=>{loadRX();loadEDF()},5*60*1000);setInterval(loadWx,15*60*1000);
 setInterval(loadLive,5*60*1000);
 }
 </script>
