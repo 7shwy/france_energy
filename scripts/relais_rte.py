@@ -38,6 +38,7 @@ def year_urls():
     return [x['url'] for x in lst[:2]]  # année en cours, puis précédente
 
 WIND = set()  # groupes des parcs éoliens en mer
+NUC = set()  # réacteurs nucléaires
 
 def parse(raw):
     rows = {}
@@ -49,10 +50,12 @@ def parse(raw):
             if len(lines) < 3:
                 continue
             fil = lines[0].split('\t'); nm = lines[1].split('\t')
-            idx = [i for i, f in enumerate(fil) if 'nucl' in f.lower() or 'olien en mer' in f.lower()]
+            idx = [i for i, f in enumerate(fil) if i > 0 and f.strip()]
             for i in idx:
                 if 'olien en mer' in fil[i].lower():
                     WIND.add(nm[i].strip())
+                elif 'nucl' in fil[i].lower():
+                    NUC.add(nm[i].strip())
             for l in lines[2:]:
                 c = l.split('\t')
                 m = re.match(r'(\d+)/(\d+)/(\d+) (\d+):', c[0])
@@ -87,10 +90,11 @@ def main(out):
             break
     if not rows:
         sys.exit('aucune donnée RTE')
-    allnames = {k for v in rows.values() for k in v}
-    names = sorted(allnames - WIND)
-    wnames = sorted(allnames & WIND)
     ts = sorted(rows)[-HOURS:]
+    recent = {k for t in ts for k in rows[t]}  # seulement les groupes présents sur la période
+    names = sorted(recent & NUC)
+    wnames = sorted(recent & WIND)
+    gnames = sorted(recent - NUC - WIND)
     data = {
         'src': 'RTE · Production réalisée par groupe',
         'generated': datetime.now(PARIS).isoformat(timespec='minutes'),
@@ -101,11 +105,14 @@ def main(out):
         'wnames': wnames,
         'wpmax': [round(pmax.get(n, 0)) for n in wnames],
         'wv': [[(round(rows[t][n]) if n in rows[t] else None) for n in wnames] for t in ts],
+        'gnames': gnames,
+        'gpmax': [round(pmax.get(n, 0)) for n in gnames],
+        'gv': [[(round(rows[t][n]) if n in rows[t] else None) for n in gnames] for t in ts],
     }
     with open(out, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
     last = datetime.fromtimestamp(ts[-1] / 1000, PARIS)
-    print(f'{len(names)} réacteurs, dernière heure {last:%d/%m %H:%M}, {sum(1 for v in data["v"][-1] if v and v > 50)} en production, {len(wnames)} groupes éoliens en mer')
+    print(f'{len(names)} réacteurs, dernière heure {last:%d/%m %H:%M}, {sum(1 for v in data["v"][-1] if v and v > 50)} en production, {len(wnames)} groupes éoliens en mer, {len(gnames)} autres groupes')
 
 if __name__ == '__main__':
     main(sys.argv[1] if len(sys.argv) > 1 else 'data/reacteurs.json')
