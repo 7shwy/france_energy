@@ -564,7 +564,15 @@ const zoom=d3.zoom().scaleExtent([1,60]).filter(ev=>(!ev.ctrlKey||ev.type==='whe
   .on('start',()=>{svg.classed('moving',true);try{svg.node().pauseAnimations()}catch(e){}if(!T0)T0=T})
   .on('zoom',ev=>{T=ev.transform;if(T0){const s=T.k/T0.k;svg.style('transform',`translate(${T.x-s*T0.x}px,${T.y-s*T0.y}px) scale(${s})`)}else{zg.attr('transform',T);if(T.k!==RSK)schedRescale()}})
   .on('end',()=>{svg.classed('moving',false);try{svg.node().unpauseAnimations()}catch(e){}gestEnd()});
-zsel.call(zoom).on('dblclick.zoom',null);svg.style('transform-origin','0 0').style('will-change','transform');
+zsel.call(zoom).on('dblclick.zoom',null);
+(()=>{let d=null,last=0;const host=svg.node();
+  host.addEventListener('pointerdown',e=>{d=(e.pointerType==='mouse'||!e.isPrimary)?null:{x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId}},true);
+  host.addEventListener('pointercancel',()=>{d=null},true);
+  host.addEventListener('pointerup',e=>{if(!d||e.pointerId!==d.id)return;const ok=Math.hypot(e.clientX-d.x,e.clientY-d.y)<12&&performance.now()-d.t<700;d=null;if(!ok)return;
+    const tg=document.elementFromPoint(e.clientX,e.clientY);if(!tg||!host.contains(tg))return;last=performance.now();
+    tg.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:e.clientX,clientY:e.clientY,view:window}))},true);
+  host.addEventListener('click',e=>{if(e.isTrusted&&performance.now()-last<700){e.stopImmediatePropagation();e.preventDefault()}},true);
+})();svg.style('transform-origin','0 0').style('will-change','transform');
 gR.selectAll('path').data(feats).join('path').attr('class',d=>REG[d.properties.code]?'rg':'rg off')
   .on('mousemove',(ev,d)=>tipRegion(ev,d.properties.code)).on('mouseleave',hideTip)
   .on('click',(ev,d)=>{if(REG[d.properties.code])select(sel===d.properties.code?null:d.properties.code)});
