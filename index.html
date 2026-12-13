@@ -1014,11 +1014,11 @@ function restoreUI(){let s=null;try{s=JSON.parse(localStorage.getItem(UIK)||'nul
 sizeMap();legend();restoreUI();document.addEventListener('click',()=>setTimeout(saveUI,0),true);document.addEventListener('change',()=>setTimeout(saveUI,0),true);
 const FQ_RAW='https://raw.githubusercontent.com/7shwy/france_energy/frequence/f/';
 const fqT=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-let FQ=null,FQslot=0,FQbusy=false,FQskew=null;/* une tranche demandée trop tôt (404) reste en cache chez raw.githubusercontent.com : on ne demande que des tranches déjà publiées, horloge recalée sur le champ gen */
+let FQ=null,FQslot=0,FQbusy=false;/* une tranche demandée trop tôt (404) reste en cache chez raw.githubusercontent.com : on ne demande que des tranches publiées depuis ≥ 20 s, et la précédente en secours */
 function fqNorm(d){if(!d||!Array.isArray(d.f))return null;let i=d.f.length-1;while(i>=0&&d.f[i]==null)i--;if(i<0)return null;return{t0:d.t0,f:d.f,last:d.t0+i,v:d.f[i]}}
-function fqTake(d){if(d&&d.gen){const s=Date.now()/1000-d.gen-3;FQskew=FQskew==null?s:Math.min(FQskew,s)}const n=fqNorm(d);if(n&&(!FQ||n.last>=FQ.last)){FQ=n;drawFQ()}}
+function fqTake(d){const n=fqNorm(d);if(n&&(!FQ||n.last>=FQ.last)){FQ=n;drawFQ()}}
 async function loadFQ(){if(FQbusy||document.hidden)return;FQbusy=true;try{
-  const now=Date.now()/1000-(FQskew==null?13:FQskew),s=Math.floor((now-14)/15);let got=false;
+  const s=Math.floor((Date.now()/1000-20)/15);let got=false;
   for(const k of [s,s-1]){if(k<=FQslot)break;try{const r=await fetch(FQ_RAW+k+'.json');if(r.ok){fqTake(await r.json());FQslot=k;got=true;break}}catch(e){}}
   if(!got&&(!FQ||Date.now()/1000-FQ.last>120)){try{fqTake(await getJSON(DATA+'frequence.json?v='+Date.now()))}catch(e){}}
  }finally{FQbusy=false}}
