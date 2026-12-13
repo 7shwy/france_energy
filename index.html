@@ -115,7 +115,7 @@ details a{color:inherit}
   <p><b style="color:var(--ink);font-weight:500">Données en direct</b>, chargées par ton navigateur : RTE éCO2mix temps réel (national, régional, métropoles) via <a href="https://odre.opendatasoft.com/" target="_blank" rel="noopener">ODRÉ</a> ; registre national des installations (sites ≥ 30 MW) ; communes via <a href="https://geo.api.gouv.fr/" target="_blank" rel="noopener">API Géo</a>. Pas de 15 min, publication avec 1 à 6 h de décalage.</p>
   <p><b style="color:var(--ink);font-weight:500">Mesuré par RTE</b> : mix et consommation, solde de chaque région, échanges avec chaque pays, consommation des 20 métropoles.</p>
   <p><b style="color:var(--ink);font-weight:500">Estimé ici</b> : intensité carbone régionale (facteurs cycle de vie d'electricityMaps : nucléaire 12, éolien 11, hydraulique 24, solaire 45, bioénergies 230, gaz 490, fioul 650, charbon 820 g ; imports à l'intensité française) ; transferts entre régions (soldes régionaux répartis par plus court chemin) ; production des centrales hydrauliques, thermiques, solaires et bioénergies (puissance installée × taux de charge régional de la filière, un arrêt n'est pas détecté). Aucune production n'est estimée pour les parcs éoliens terrestres : RTE ne la publie pas parc par parc, l'hélice y suit le taux de charge éolien régional mesuré ; consommation des communes (consommation régionale × part de population).</p>
-  <p><b style="color:var(--ink);font-weight:500">Réacteurs nucléaires</b> : production horaire mesurée de chacun des 57 réacteurs, publiée par RTE (« Production réalisée par groupe »). Un réacteur est compté en fonctionnement au-delà de 50 MW nets. Les 5 parcs éoliens en mer en service (Saint-Brieuc, Yeu-Noirmoutier, Dieppe-Le Tréport, Saint-Nazaire, Fécamp) sont aussi mesurés un par un dans ce fichier. Chaque orbite de l'atome est un réacteur : allumée avec son électron s'il produit, en pointillé s'il est à l'arrêt.</p>
+  <p><b style="color:var(--ink);font-weight:500">Réacteurs nucléaires</b> : production horaire mesurée de chacun des 57 réacteurs, publiée par RTE (« Production réalisée par groupe »). Un réacteur est compté en fonctionnement au-delà de 50 MW nets. Un réacteur arrêté est dit « en maintenance » quand EDF a déclaré pour lui un arrêt planifié en cours (indisponibilités REMIT, open data EDF), sinon « à l'arrêt ». Les 5 parcs éoliens en mer en service (Saint-Brieuc, Yeu-Noirmoutier, Dieppe-Le Tréport, Saint-Nazaire, Fécamp) sont aussi mesurés un par un dans ce fichier. Chaque orbite de l'atome est un réacteur : allumée avec son électron s'il produit, en pointillé s'il est à l'arrêt.</p>
   <p>La Corse (réseau EDF SEI) n'est pas couverte. Couleurs et échelle carbone d'electricityMaps ; pictogrammes dessinés pour cette page.</p></details></div>
 </aside>
 
@@ -153,6 +153,7 @@ details a{color:inherit}
 .rx .bar{height:6px;background:#1a1726;border-radius:3px;overflow:hidden}
 .rx .bar i{display:block;height:100%;background:linear-gradient(90deg,#5b3fb8,#b79cff);border-radius:3px}
 .rx .off{color:var(--dim)}
+.rx .note{display:block;grid-template-columns:none;margin:-3px 0 2px 5.2em;padding-left:8px;font-size:11px;color:#b9975a}
 .src{font-size:11px;color:var(--dim);margin-top:8px}
 .menu{top:52px;right:14px;padding:6px;display:none;min-width:220px;z-index:6}
 .menu.open{display:block}
@@ -264,7 +265,7 @@ function setRX(d){if(!d||!Array.isArray(d.names)||!Array.isArray(d.t)||!Array.is
 async function loadRX(){if(!RX_URL)return;try{const d=await getJSON(RX_URL+(RX_URL.includes('?')?'&':'?')+'v='+Date.now());setRX(d);if(times.length)render()}catch(e){}}
 function rxHour(t){if(!RX||!RX.t.length||t==null)return -1;const T=RX.t;if(t<T[0])return -1;for(let i=T.length-1;i>=0;i--)if(t>=T[i])return t-T[i]<2*3600e3?i:-1;return -1}
 function rxSite(p,t){if(!RX||!p.site||!RX.site[p.site])return null;const h=rxHour(t??times[cur]);if(h<0)return null;
-  const u=RX.site[p.site].map(i=>{const v=RX.v[h][i];return{n:RX.names[i],v,pmax:RX.pmax[i]||900,on:v!=null&&v>RXON}});
+  const T=t??times[cur];const u=RX.site[p.site].map(i=>{const v=RX.v[h][i],on=v!=null&&v>RXON,o=outAt(RX.names[i],T);return{n:RX.names[i],v,pmax:RX.pmax[i]||900,on,o,st:on?(o&&o[1]==='P'&&o[5]!=null&&o[5]>0?'lim':''):(o&&o[1]==='P'?'maint':'arret')}});
   return{u,run:u.filter(x=>x.on).length,n:u.length,mw:u.reduce((a,x)=>a+Math.max(0,x.v||0),0),cap:u.reduce((a,x)=>a+x.pmax,0),t:RX.t[h]}}
 function nearSite(ll){let b=null,bd=0.45;for(const k in SITES){const d=Math.hypot(SITES[k][0]-ll[0],SITES[k][1]-ll[1]);if(d<bd){bd=d;b=k}}return b}
 /* éolienne : hélice qui tourne si le parc produit, fixe à l'arrêt */
@@ -286,6 +287,15 @@ function rxWind(p,t){const k=offKey(p);if(!RX||!RX.wsite||!k||!RX.wsite[k])retur
 function regWindLF(p){const r=regAt(p.r,times[cur]);if(!r||r.tch_eolien==null)return null;return Math.max(0,Math.min(1,r.tch_eolien/100))}
 function windLF(p){const x=rxWind(p);if(x)return x.cap?x.mw/x.cap:0;return regWindLF(p)}
 setRX(RX_SNAP);
+/* indisponibilités déclarées par EDF (REMIT, open data EDF, CORS ouvert) */
+const EDF_URL='https://opendata.edf.fr/data-fair/api/v1/datasets/indisponibilites-des-moyens-de-production-edf-sa/lines';
+let OUT=[["ST LAURENT 1","P","Maintenance prévisionnelle",1797035100000,1797120000000,0],["CRUAS 4","F","Défaillance",1796908200000,1797235200000,0],["GRAVELINES 1","P","Informations complémentaires",1792794600000,1797163200000,0],["CHINON 4","P","Maintenance prévisionnelle",1796857200000,1797289200000,415],["FLAMANVILLE 2","P","Maintenance prévisionnelle",1797058800000,1797062400000,1230],["CATTENOM 1","P","Maintenance prévisionnelle",1797037800000,1797040800000,1180],["CATTENOM 4","P","Maintenance prévisionnelle",1797058200000,1797188400000,621],["TRICASTIN 4","P","Maintenance prévisionnelle",1797042600000,1797210000000,0],["CHINON 4","P","Maintenance prévisionnelle",1797120000000,1797125400000,345],["ST LAURENT 2","P","Maintenance prévisionnelle",1797174000000,1797181200000,800],["BLAYAIS 2","P","Maintenance prévisionnelle",1796950800000,1796954400000,466],["CHINON 1","P","Informations complémentaires",1796952600000,1796954400000,420],["BLAYAIS 1","P","Informations complémentaires",1787954400000,1798063200000,0],["GRAVELINES 3","P","Informations complémentaires",1789765200000,1798236000000,0],["CATTENOM 3","P","Informations complémentaires",1790370000000,1801432800000,0],["FLAMANVILLE 3","P","Maintenance prévisionnelle",1790373600000,1820613600000,0],["BUGEY 3","P","Informations complémentaires",1795215600000,1804028400000,0],["PALUEL 2","P","Informations complémentaires",1795210200000,1813179600000,0],["FLAMANVILLE 1","P","Informations complémentaires",1789657200000,1797696000000,0],["NOGENT 1","P","Informations complémentaires",1789768800000,1799276400000,0],["GRAVELINES 5","P","Informations complémentaires",1781902800000,1800914400000,0],["CHINON 2","P","Informations complémentaires",1784152800000,1799103600000,0]];/* [nom, P planifiée | F fortuite, cause, début, fin, MW disponibles] : instantané, remplacé par le direct */
+async function loadEDF(){try{const d0=new Date(Date.now()-3*86400e3).toISOString().slice(0,10);
+  const j=await getJSON(EDF_URL+'?size=1000&filiere_eq='+encodeURIComponent('Nucléaire')+'&status_eq=Active&type_in='+encodeURIComponent('Planifiée,Fortuite')+'&date_de_fin_gte='+d0+'&select=nom,type,cause,date_de_debut,date_de_fin,puissance_disponible_mw');
+  if(j&&Array.isArray(j.results)){OUT=j.results.map(x=>[String(x.nom||'').trim().toUpperCase(),x.type==='Fortuite'?'F':'P',x.cause||'',Date.parse(x.date_de_debut),Date.parse(x.date_de_fin),num(x.puissance_disponible_mw)]);if(times.length)render()}}catch(e){}}
+function outAt(name,t){let b=null;for(const o of OUT)if(o[0]===name&&o[3]<=t&&o[4]>=t&&(!b||(o[5]??1e9)<(b[5]??1e9)))b=o;return b}
+const tDay=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'short'}),tDayY=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'short',year:'numeric'});
+const fmtEnd=t=>(new Date(t).getFullYear()!==new Date().getFullYear()?tDayY:tDay).format(t);
 function wtSpeed(p){const f=windLF(p);if(f==null)return 1;return f<0.02?0:f<0.25?1:f<0.6?2:3}
 /* atome : une orbite par réacteur, allumée si en production */
 const ATOMS=new Set();
@@ -293,9 +303,9 @@ function atomId(pat){const id='atom-'+(pat||'0');if(ATOMS.has(id))return id;ATOM
   const defs=d3.select('defs'),n=Math.max(1,pat.length),any=pat.includes('1');
   const sy=defs.append('symbol').attr('id',id).attr('viewBox','-12 -12 24 24').attr('overflow','visible');
   const g=sy.append('g');
-  for(let i=0;i<n;i++){const on=pat[i]==='1',a=i*180/n;const e=g.append('g').attr('transform',`rotate(${a})`);
+  for(let i=0;i<n;i++){const on=pat[i]==='1',mt=pat[i]==='m',a=i*180/n;const e=g.append('g').attr('transform',`rotate(${a})`);
     e.append('ellipse').attr('rx',10.2).attr('ry',3.3).attr('fill','none')
-      .attr('stroke',on?'#a98bff':'#54478a').attr('stroke-width',on?1.05:.85).attr('stroke-opacity',on?.85:.9).attr('stroke-dasharray',on?null:'1.1 1.7');
+      .attr('stroke',on?'#a98bff':mt?'#b08a4a':'#54478a').attr('stroke-width',on?1.05:.85).attr('stroke-opacity',on?.85:.9).attr('stroke-dasharray',on?null:mt?'2.6 1.4':'1.1 1.7');
     if(on){const el=e.append('circle').attr('r',1.45).attr('fill','#f1eaff').attr('filter','url(#eglow)');
       if(RM)el.attr('cx',10.2);else el.append('animateMotion').attr('dur',(1.5+i*0.27).toFixed(2)+'s').attr('begin',(-i*0.37).toFixed(2)+'s').attr('repeatCount','indefinite').attr('path','M10.2,0A10.2,3.3 0 1,1 -10.2,0A10.2,3.3 0 1,1 10.2,0');}}
   if(any&&!RM)g.append('animateTransform').attr('attributeName','transform').attr('type','rotate').attr('from',0).attr('to',360).attr('dur','24s').attr('repeatCount','indefinite');
@@ -303,7 +313,7 @@ function atomId(pat){const id='atom-'+(pat||'0');if(ATOMS.has(id))return id;ATOM
   sy.append('circle').attr('r',4.2).attr('fill','url(#nglow)').attr('opacity',any?0.35+0.65*k:0);
   sy.append('circle').attr('r',2.1).attr('fill',any?'#d9c9ff':'#2a2440').attr('stroke',any?'none':'#4a3f6e').attr('stroke-width',.6);
   return id}
-function atomPat(p){const x=rxSite(p);if(x)return x.u.map(u=>u.on?'1':'0').join('');
+function atomPat(p){const x=rxSite(p);if(x)return x.u.map(u=>u.on?'1':u.st==='maint'?'m':'0').join('');
   const lf=plantLF(p),n=Math.max(1,p.n||p.u||1);if(lf==null)return'0'.repeat(n);const run=lf<0.03?0:Math.max(1,Math.min(n,Math.round(n*lf+0.2)));return '1'.repeat(run)+'0'.repeat(n-run)}
 
 /* ---------- Calculs ---------- */
@@ -554,7 +564,7 @@ function legend(){
 function plantLegend(){
   const sym=m=>`<svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="6" fill="#15171a" stroke="${PM[m][1]}" stroke-width="1.2"/><use href="${m==='nuclear'?'#'+atomId('110'):'#ic-'+PM[m][2]}" x="-5" y="-5" width="10" height="10" style="color:${PM[m][1]}"/></svg>`;
   const used=PORDER.filter(m=>SHOWN.has(m));
-  $('plegend').innerHTML=used.length?'<div class="chips" style="margin-top:8px">'+used.map(m=>`<span>${sym(m)}${PM[m][0]}</span>`).join('')+'</div>'+(SHOWN.has('nuclear')?`<div style="margin-top:6px;color:var(--dim)">Atome : une orbite par réacteur, allumée s'il produit, pointillée s'il est à l'arrêt${RX?' · mesuré par RTE':''}</div>`:''):'';
+  $('plegend').innerHTML=used.length?'<div class="chips" style="margin-top:8px">'+used.map(m=>`<span>${sym(m)}${PM[m][0]}</span>`).join('')+'</div>'+(SHOWN.has('nuclear')?`<div style="margin-top:6px;color:var(--dim)">Atome : une orbite par réacteur, allumée s'il produit, <span style="color:#b9975a">tirets dorés en maintenance</span>, pointillée s'il est à l'arrêt</div>`:''):'';
 }
 function buildMenu(){
   const cnt=m=>PLANTS.filter(p=>p.m===m).length;
@@ -620,7 +630,7 @@ function plantInfo(p){const x=p.m==='nuclear'?rxSite(p):null;if(x)return{lf:x.ca
   const lf=plantLF(p),u=p.m==='nuclear'?Math.max(p.u,p.n):p.m==='solar'?p.u:p.n,lab=UNIT[p.m];
   let run=null;if(lf!=null&&u){run=lf<0.03?0:Math.max(1,Math.min(u,Math.round(u*lf+0.2)))}
   return {lf,u,lab,run,prod:lf==null?null:p.pmax*lf};}
-function rxList(x,lab='Réacteur'){return '<div class="rx">'+x.u.map(u=>{const f=Math.max(0,Math.min(1,(u.v||0)/u.pmax));return `<div><span class="${u.on?'':'off'}">${lab} ${esc(u.n.replace(/^(ADP )?(\S+).*$/,(m,a,b)=>/^\d+$|^A\d/.test(b)?b:u.n.replace(/.*\s/,'')))}</span><span class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></span><span class="num ${u.on?'':'off'}" style="text-align:right">${u.on?(UNITM==='pct'?pct(f):mw(u.v)):'arrêt'}</span></div>`}).join('')+`</div><div class="src">RTE, production réalisée par groupe · créneau ${tH.format(x.t)}–${tH.format(x.t+3600e3)}</div>`}
+function rxList(x,lab='Réacteur'){return '<div class="rx">'+x.u.map(u=>{const f=Math.max(0,Math.min(1,(u.v||0)/u.pmax));return `<div><span class="${u.on?'':'off'}">${lab} ${esc(u.n.replace(/^(ADP )?(\S+).*$/,(m,a,b)=>/^\d+$|^A\d/.test(b)?b:u.n.replace(/.*\s/,'')))}</span><span class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></span><span class="num ${u.on?'':'off'}" style="text-align:right${u.st==='maint'?';color:#d0a862':''}" title="${u.o?esc((u.o[1]==='F'?'Arrêt fortuit':'Arrêt planifié')+' · '+u.o[2]+' · fin prévue '+fmtEnd(u.o[4])):''}">${u.on?(UNITM==='pct'?pct(f):mw(u.v)):u.st==='maint'?'maintenance':'arrêt'}</span></div>${u.st==='maint'?`<div class="note">jusqu'au ${fmtEnd(u.o[4])} selon EDF</div>`:u.st==='lim'?`<div class="note">puissance limitée pour maintenance (${mw(u.o[5])} dispo.)</div>`:''}`}).join('')+`</div><div class="src">${lab==='Réacteur'?'Maintenance : indisponibilités déclarées par EDF. ':''}RTE, production réalisée par groupe · créneau ${tH.format(x.t)}–${tH.format(x.t+3600e3)}</div>`}
 function plantRows(p){const x=plantInfo(p);
   return `<div class="tipg"><span>Puissance installée</span><em class="num">${mw(p.pmax)}</em><span>${x.lab}</span><em class="num">${x.u||'—'}</em>${x.run==null&&(x.wind||x.nodata)?'':`<span>${x.lab} en fonctionnement</span><em class="num">${x.run==null?'—':(x.real?'':'≈ ')+x.run+' / '+x.u}</em>`}<span>Puissance produite</span><em class="num">${x.nodata?'non publiée':x.prod==null?'—':(x.real?'':'≈ ')+(UNITM==='pct'&&x.lf!=null?pct(x.lf)+' de la capacité':mw(x.prod))}</em></div>`}
 function tipPlant(ev,p){tip(ev,`<b>${esc(plantName(p))}</b><span>${esc(PM[p.m][0])} · ${esc(p.com)}</span>${plantRows(p)}<span style="display:block;margin-top:5px;font-size:11px">${p.m==='nuclear'&&rxSite(p)?'Mesuré par RTE, réacteur par réacteur':isW(p)?(rxWind(p)?'Mesuré par RTE, parc par parc':"RTE ne publie pas la production de ce parc. L'hélice suit l'éolien mesuré dans la région."):"≈ estimé d'après le taux de charge régional (RTE)"}</span>`)}
@@ -768,7 +778,7 @@ document.querySelector('aside').addEventListener('click',e=>{const b=e.target.cl
 $('back').addEventListener('click',()=>select(null));
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.key==='ArrowLeft'&&cur>0)setCur(cur-1);else if(e.key==='ArrowRight'&&cur<times.length-1)setCur(cur+1);else if(e.key==='Escape')select(null)});
-sizeMap();legend();loadLive();loadStatic();loadRX();setInterval(loadRX,15*60*1000);
+sizeMap();legend();loadLive();loadStatic();loadRX();loadEDF();setInterval(()=>{loadRX();loadEDF()},15*60*1000);
 setInterval(loadLive,5*60*1000);
 }
 </script>
