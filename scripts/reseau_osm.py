@@ -39,6 +39,12 @@ def kv(tags):
     v = [int(x) for x in str(tags.get('voltage', '')).replace(' ', '').split(';') if x.isdigit()]
     return 400 if 400000 in v else 225 if 225000 in v else None
 
+MINLEN = 0.02  # ~1,5 à 2 km
+SEEN = set()
+
+def seglen(s):
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(s, s[1:]))
+
 def main(out):
     L = {'400': [], '225': []}
     for el in overpass(Q_LINES).get('elements', []):
@@ -47,7 +53,11 @@ def main(out):
         pts = [(p['lon'], p['lat']) for p in g]
         if not all(inbb(*p) for p in pts): continue
         s = dp(pts, 0.003)
-        L[str(k)].append([c for p in s for c in (round(p[0], 3), round(p[1], 3))])
+        if seglen(s) < MINLEN: continue  # jeux de barres et raccords internes aux postes
+        f = [c for p in s for c in (round(p[0], 3), round(p[1], 3))]
+        key = tuple(f) if f[:2] <= f[-2:] else tuple(c for i in range(len(f) - 2, -1, -2) for c in f[i:i + 2])
+        if key in SEEN: continue  # circuits parallèles au même tracé
+        SEEN.add(key); L[str(k)].append(f)
     P = []
     for el in overpass(Q_SUBS).get('elements', []):
         c = el.get('center') or ({'lon': el['lon'], 'lat': el['lat']} if 'lon' in el else None); k = kv(el.get('tags', {}))
