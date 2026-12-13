@@ -115,7 +115,7 @@ details a{color:inherit}
   <p><b style="color:var(--ink);font-weight:500">Données en direct</b>, chargées par ton navigateur : RTE éCO2mix temps réel (national, régional, métropoles) via <a href="https://odre.opendatasoft.com/" target="_blank" rel="noopener">ODRÉ</a> ; registre national des installations (sites ≥ 30 MW) ; communes via <a href="https://geo.api.gouv.fr/" target="_blank" rel="noopener">API Géo</a>. Pas de 15 min, publication avec 1 à 6 h de décalage.</p>
   <p><b style="color:var(--ink);font-weight:500">Mesuré par RTE</b> : mix et consommation, solde de chaque région, échanges avec chaque pays, consommation des 20 métropoles.</p>
   <p><b style="color:var(--ink);font-weight:500">Estimé ici</b> : intensité carbone régionale (facteurs cycle de vie d'electricityMaps : nucléaire 12, éolien 11, hydraulique 24, solaire 45, bioénergies 230, gaz 490, fioul 650, charbon 820 g ; imports à l'intensité française) ; transferts entre régions (soldes régionaux répartis par plus court chemin) ; production des centrales hydrauliques, thermiques, solaires et bioénergies (puissance installée × taux de charge régional de la filière, un arrêt n'est pas détecté). Aucune production n'est estimée pour les parcs éoliens terrestres : RTE ne la publie pas parc par parc, l'hélice y suit le taux de charge éolien régional mesuré ; consommation des communes (consommation régionale × part de population).</p>
-  <p><b style="color:var(--ink);font-weight:500">Réacteurs nucléaires</b> : production horaire mesurée de chacun des 57 réacteurs, publiée par RTE (« Production réalisée par groupe »). Un réacteur est compté en fonctionnement au-delà de 50 MW nets. Un réacteur arrêté est dit « en maintenance » quand EDF a déclaré pour lui un arrêt planifié en cours (indisponibilités REMIT, open data EDF), sinon « à l'arrêt ». Les 5 parcs éoliens en mer en service (Saint-Brieuc, Yeu-Noirmoutier, Dieppe-Le Tréport, Saint-Nazaire, Fécamp) sont aussi mesurés un par un dans ce fichier. Chaque orbite de l'atome est un réacteur : allumée avec son électron s'il produit, en pointillé s'il est à l'arrêt.</p>
+  <p><b style="color:var(--ink);font-weight:500">Réacteurs nucléaires</b> : production horaire mesurée de chacun des 57 réacteurs, publiée par RTE (« Production réalisée par groupe »). Un réacteur est compté en fonctionnement au-delà de 50 MW nets. Un réacteur arrêté est dit « en maintenance » quand EDF a déclaré pour lui un arrêt planifié en cours (indisponibilités REMIT, open data EDF), sinon « à l'arrêt ». Les 5 parcs éoliens en mer en service (Saint-Brieuc, Yeu-Noirmoutier, Dieppe-Le Tréport, Saint-Nazaire, Fécamp) sont aussi mesurés un par un dans ce fichier. La pastille du trèfle violet donne le nombre de réacteurs en production.</p>
   <p>La Corse (réseau EDF SEI) n'est pas couverte. Couleurs et échelle carbone d'electricityMaps ; pictogrammes dessinés pour cette page.</p></details></div>
 </aside>
 
@@ -142,7 +142,8 @@ details a{color:inherit}
 #map .pl use{pointer-events:none}
 #map .pl:hover .rg2{stroke-width:2}
 #map .pl.idle{opacity:.45}
-#map .pl.nuc .rg2{fill:#0a0812;fill-opacity:.96;stroke:#6b4fc4;stroke-opacity:.7}
+#map .pl.nuc .rg2{fill:transparent;stroke:none}
+#map .pl.nuc .rc{display:none}
 #map .pl.nuc.idle{opacity:.7}
 #map .pl .rc{fill:#cbb8ff;text-anchor:middle;font-weight:500;paint-order:stroke;stroke:#0a0812;stroke-linejoin:round;pointer-events:none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;padding:2px;gap:2px}
@@ -297,6 +298,18 @@ function outAt(name,t){let b=null;for(const o of OUT)if(o[0]===name&&o[3]<=t&&o[
 const tDay=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'short'}),tDayY=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'short',year:'numeric'});
 const fmtEnd=t=>(new Date(t).getFullYear()!==new Date().getFullYear()?tDayY:tDay).format(t);
 function wtSpeed(p){const f=windLF(p);if(f==null)return 1;return f<0.02?0:f<0.25?1:f<0.6?2:3}
+/* logo nucléaire : trèfle violet + pastille = réacteurs en production */
+const NUCS=new Set();
+function nucId(pat){const run=(pat||'').split('').filter(c=>c==='1').length,id='nuc-'+run;if(NUCS.has(id))return id;NUCS.add(id);
+  const sy=d3.select('defs').append('symbol').attr('id',id).attr('viewBox','-27 -27 54 54').attr('overflow','visible');
+  sy.append('circle').attr('r',17).attr('fill',run?'#9D71F7':'#4a3a72').attr('stroke','#1a1230').attr('stroke-width',1.5);
+  const a=d=>d*Math.PI/180,r=14.5;
+  for(const d of [-90,30,150]){const r1=r*.22,r2=r*.88,a0=a(d-30),a1=a(d+30);
+    sy.append('path').attr('fill','#1a1230').attr('d',`M${r1*Math.cos(a0)} ${r1*Math.sin(a0)} L${r2*Math.cos(a0)} ${r2*Math.sin(a0)} A${r2} ${r2} 0 0 1 ${r2*Math.cos(a1)} ${r2*Math.sin(a1)} L${r1*Math.cos(a1)} ${r1*Math.sin(a1)} A${r1} ${r1} 0 0 0 ${r1*Math.cos(a0)} ${r1*Math.sin(a0)}Z`)}
+  sy.append('circle').attr('r',r*.14).attr('fill','#1a1230');
+  sy.append('circle').attr('cx',13.5).attr('cy',-13.5).attr('r',9).attr('fill','#1a1230').attr('stroke',run?'#9D71F7':'#4a3a72').attr('stroke-width',1.4);
+  sy.append('text').attr('x',13.5).attr('y',-10.2).attr('text-anchor','middle').attr('font-size',10).attr('font-weight',700).attr('fill','#fff').attr('font-family','Geist,system-ui,sans-serif').text(run);
+  return id}
 /* atome : une orbite par réacteur, allumée si en production */
 const ATOMS=new Set();
 function atomId(pat){const id='atom-'+(pat||'0');if(ATOMS.has(id))return id;ATOMS.add(id);
@@ -496,7 +509,7 @@ function placeStatic(){
     .attr('transform',d=>`translate(${d.xy})`)
     .on('mousemove',(ev,d)=>tipPlant(ev,d)).on('mouseleave',hideTip).on('click',(ev,d)=>{ev.stopPropagation();showPlant(d)});
   gP.selectAll('circle.rg2').attr('stroke',d=>PM[d.m][1]);
-  gP.selectAll('use').style('color',d=>d3.interpolateRgb(PM[d.m][1],'#ffffff')(0.25)).attr('href',d=>d.m==='nuclear'?'#'+atomId(atomPat(d)):isW(d)?'#'+wtId(wtSpeed(d)):'#ic-'+PM[d.m][2]);
+  gP.selectAll('use').style('color',d=>d3.interpolateRgb(PM[d.m][1],'#ffffff')(0.25)).attr('href',d=>d.m==='nuclear'?'#'+nucId(atomPat(d)):isW(d)?'#'+wtId(wtSpeed(d)):'#ic-'+PM[d.m][2]);
   rescale();
 }
 const grow=k=>1+0.28*Math.log2(k);
@@ -517,7 +530,7 @@ function rescale(){
   const nk=d=>d.m==='nuclear'?1.25*Math.min(gk,2.6):Math.min(gk,1.6);
   gP.selectAll('circle.rg2').attr('r',d=>rP(d.pmax)*nk(d)/k);
   gP.selectAll('text.rc').style('display',k>=1.8?null:'none').attr('font-size',10/k).attr('stroke-width',2.5/k).attr('y',d=>(rP(d.pmax)*nk(d)+11)/k);
-  gP.selectAll('use').each(function(d){const r=rP(d.pmax)*nk(d),s=r*(d.m==='nuclear'?1.9:isW(d)?1.6:1.15);d3.select(this).attr('width',s/k).attr('height',s/k).attr('x',-s/2/k).attr('y',-s/2/k)});
+  gP.selectAll('use').each(function(d){const r=rP(d.pmax)*nk(d),s=r*(d.m==='nuclear'?2.7:isW(d)?1.6:1.15);d3.select(this).attr('width',s/k).attr('height',s/k).attr('x',-s/2/k).attr('y',-s/2/k)});
   const lf=Math.max(0,Math.min(1,(2.8-k)/1.2));
   gL.style('display',lf<=0?'none':null).attr('opacity',lf);
   lab.select('text.n').attr('font-size',10.5*SC()/k).attr('y',-3/k);
@@ -562,9 +575,9 @@ function legend(){
   $('legend').innerHTML=`<div class="grad" style="background:linear-gradient(90deg,${g.join(',')})"></div><div class="gl"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
 }
 function plantLegend(){
-  const sym=m=>`<svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="6" fill="#15171a" stroke="${PM[m][1]}" stroke-width="1.2"/><use href="${m==='nuclear'?'#'+atomId('110'):'#ic-'+PM[m][2]}" x="-5" y="-5" width="10" height="10" style="color:${PM[m][1]}"/></svg>`;
+  const sym=m=>`<svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="6" fill="#15171a" stroke="${PM[m][1]}" stroke-width="1.2"/><use href="${m==='nuclear'?'#'+nucId('11'):'#ic-'+PM[m][2]}" x="-5" y="-5" width="10" height="10" style="color:${PM[m][1]}"/></svg>`;
   const used=PORDER.filter(m=>SHOWN.has(m));
-  $('plegend').innerHTML=used.length?'<div class="chips" style="margin-top:8px">'+used.map(m=>`<span>${sym(m)}${PM[m][0]}</span>`).join('')+'</div>'+(SHOWN.has('nuclear')?`<div style="margin-top:6px;color:var(--dim)">Atome : une orbite par réacteur, allumée s'il produit, <span style="color:#b9975a">tirets dorés en maintenance</span>, pointillée s'il est à l'arrêt</div>`:''):'';
+  $('plegend').innerHTML=used.length?'<div class="chips" style="margin-top:8px">'+used.map(m=>`<span>${sym(m)}${PM[m][0]}</span>`).join('')+'</div>'+(SHOWN.has('nuclear')?`<div style="margin-top:6px;color:var(--dim)">Trèfle violet : centrale nucléaire. La pastille donne le nombre de réacteurs en production ; le détail, maintenances comprises, est dans la fiche de la centrale.</div>`:''):'';
 }
 function buildMenu(){
   const cnt=m=>PLANTS.filter(p=>p.m===m).length;
@@ -606,7 +619,7 @@ function drawMap(){
   lab.selectAll('text').attr('fill',d=>{const c=colorOf(stats(g[d.properties.code],false,t))||'#555';return lum(c)?'#111214':'#f2f3f5'}).attr('fill-opacity',.92);
   lab.select('text.n').text(d=>SHORT[d.properties.code]).attr('fill-opacity',.7);
   lab.select('text.v').text(d=>valueText(stats(g[d.properties.code],false,t)));
-  gP.selectAll('g.pl').each(function(d){d.lf=plantLF(d);let idle=d.lf!=null&&d.lf<0.03;if(d.m==='nuclear'){const pat=atomPat(d);idle=!pat.includes('1');d3.select(this).select('use').attr('href','#'+atomId(pat));d3.select(this).select('text.rc').text(pat.split('').filter(c=>c==='1').length+'/'+pat.length)}
+  gP.selectAll('g.pl').each(function(d){d.lf=plantLF(d);let idle=d.lf!=null&&d.lf<0.03;if(d.m==='nuclear'){const pat=atomPat(d);idle=!pat.includes('1');d3.select(this).select('use').attr('href','#'+nucId(pat));d3.select(this).select('text.rc').text(pat.split('').filter(c=>c==='1').length+'/'+pat.length)}
     if(isW(d)){const sp=wtSpeed(d);idle=sp===0;d3.select(this).select('use').attr('href','#'+wtId(sp))}d3.select(this).classed('idle',idle)});
   drawSel();legend();plantLegend();drawFlows();
 }
