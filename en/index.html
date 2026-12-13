@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Electricity in France, live</title>
-<meta name="description" content="Live map of electricity in France: generation mix, carbon intensity, cross-border flows and every nuclear reactor, from RTE open data.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M27%204%20L32%206%20L36%205%20L39%209%20L46%2011%20L52%2013%20L56%2015%20L57%2019%20L54%2023%20L53%2029%20L55%2032%20L52%2035%20L54%2040%20L56%2044%20L57%2049%20L52%2053%20L47%2054%20L42%2055%20L37%2054%20L33%2057%20L28%2059%20L22%2058%20L17%2056%20L13%2055%20L14%2049%20L15%2043%20L13%2038%20L10%2034%20L9%2030%20L4%2029%20L3%2025%20L8%2022%20L14%2022%20L18%2020%20L17%2015%20L19%2011%20L24%2010%20Z%22%20fill%3D%22%231b1e22%22%20stroke%3D%22%236b7078%22%20stroke-width%3D%221.4%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke-width%3D%224.8%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M2%2022%20Q9.5%2016%2017.0%2022%20Q24.5%2028%2032.0%2022%20Q39.5%2016%2047.0%2022%20Q54.5%2028%2062.0%2022%22%20stroke%3D%22%232F6BD8%22%2F%3E%3Cpath%20d%3D%22M2%2032%20Q9.5%2026%2017.0%2032%20Q24.5%2038%2032.0%2032%20Q39.5%2026%2047.0%2032%20Q54.5%2038%2062.0%2032%22%20stroke%3D%22%23F4F5F7%22%2F%3E%3Cpath%20d%3D%22M2%2042%20Q9.5%2036%2017.0%2042%20Q24.5%2048%2032.0%2042%20Q39.5%2036%2047.0%2042%20Q54.5%2048%2062.0%2042%22%20stroke%3D%22%23EF4135%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<link rel="apple-touch-icon" href="https://7shwy.github.io/france_energy/apple-touch-icon.png">
+<meta name="description" content="Live map of electricity in France: generation mix, carbon intensity, cross-border flows, every nuclear reactor and pumped-storage plant, from RTE open data.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://7shwy.github.io/france_energy/en/">
 <meta property="og:title" content="Electricity in France, live">
-<meta property="og:description" content="Generation mix, carbon intensity, power flows and all 57 nuclear reactors, updated from RTE open data.">
-<meta name="twitter:card" content="summary">
+<meta property="og:description" content="Generation mix, carbon intensity, cross-border flows, every nuclear reactor and pumped-storage plant, from RTE open data.">
+<meta property="og:image" content="https://7shwy.github.io/france_energy/og-en.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://7shwy.github.io/france_energy/og-en.png">
 <meta name="claude:search" content="Dark interactive map of France showing electricity generation and consumption by region, carbon intensity, exchanges with neighbouring countries, nuclear plants reactor by reactor, and cities. Click a region or a plant to see its mix, switch between MW and percentages, move a slider over the last 24 hours. Looks like a real-time electricity dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
@@ -25,6 +31,7 @@ h1,h2,h3{margin:0;font-weight:500;line-height:1.15}
 @media(max-width:900px){body{overflow:auto}}
 </style>
 <style>@media(min-width:901px) and (max-width:1240px){.mapw .layers{top:62px;left:14px;right:auto}}</style>
+<style>.brand .logo{width:24px;height:24px;flex:none;margin-right:-1px}.brand b{white-space:nowrap}.brand .live{min-width:0;white-space:nowrap}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -106,7 +113,7 @@ details a{color:inherit}
 <div class="app">
 <aside>
   <div class="top">
-    <div class="brand"><b>Electricity · France</b><span class="live"><span class="dot" id="dot"></span><span id="stamp">Loading…</span></span></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M27 4 L32 6 L36 5 L39 9 L46 11 L52 13 L56 15 L57 19 L54 23 L53 29 L55 32 L52 35 L54 40 L56 44 L57 49 L52 53 L47 54 L42 55 L37 54 L33 57 L28 59 L22 58 L17 56 L13 55 L14 49 L15 43 L13 38 L10 34 L9 30 L4 29 L3 25 L8 22 L14 22 L18 20 L17 15 L19 11 L24 10 Z" fill="#1b1e22" stroke="#6b7078" stroke-width="1.4" stroke-linejoin="round"/><g fill="none" stroke-width="4.8" stroke-linecap="round"><path d="M2 22 Q9.5 16 17.0 22 Q24.5 28 32.0 22 Q39.5 16 47.0 22 Q54.5 28 62.0 22" stroke="#2F6BD8"/><path d="M2 32 Q9.5 26 17.0 32 Q24.5 38 32.0 32 Q39.5 26 47.0 32 Q54.5 38 62.0 32" stroke="#F4F5F7"/><path d="M2 42 Q9.5 36 17.0 42 Q24.5 48 32.0 42 Q39.5 36 47.0 42 Q54.5 48 62.0 42" stroke="#EF4135"/></g></svg><b>Electricity · France</b><span class="live"><span class="dot" id="dot"></span><span id="stamp">Loading…</span></span></div>
     <div style="display:flex;gap:6px"><a class="ghost lng" href="../" hreflang="fr" lang="fr" title="Version française">FR</a><button class="ghost" id="reload" type="button">Refresh</button></div>
   </div>
   <div class="sec">
