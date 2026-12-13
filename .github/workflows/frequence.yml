@@ -1,0 +1,44 @@
+name: Fréquence du réseau en direct
+# Toutes les 15 s : mesure Fraunhofer ISE (Energy-Charts) -> branche « frequence », lue par la page via raw.githubusercontent.com.
+# Chaque fichier porte le numéro de sa tranche de 15 s (f/<n>.json) : un nom neuf échappe au cache de 5 min de raw.githubusercontent.com.
+# Le job tourne ~5 h 45 puis se relance lui-même ; le cron le redémarre s'il s'est arrêté.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */3 * * *'
+permissions:
+  actions: write
+  contents: write
+concurrency:
+  group: frequence
+  cancel-in-progress: false
+jobs:
+  frequence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publier la fréquence toutes les 15 s
+        run: |
+          src=$PWD
+          mkdir -p /tmp/fq && cd /tmp/fq && git init -q && git config user.name "relais-frequence" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git"
+          mkdir -p f
+          fin=$(( $(date +%s) + 340*60 ))
+          while [ $(date +%s) -lt $fin ]; do
+            n=$(( $(date +%s) / 15 ))
+            if python3 "$src/scripts/frequence.py" "f/$n.json" 300 1 >/dev/null 2>&1; then
+              ls f | sort -n | head -n -6 | while read x; do rm -f "f/$x"; done
+              cp "f/$n.json" latest.json
+              git checkout -q --orphan "c$n" 2>/dev/null || git checkout -q -B "c$n"
+              git add -A && git commit -q -m "fréquence $n" && git push -q -f origin "HEAD:frequence" || echo "échec push $n"
+              git branch | grep -v "^\*" | xargs -r git branch -q -D
+            else echo "échec mesure $(date -u +%H:%M:%S)"; fi
+            sleep $(( 15 - $(date +%s) % 15 ))
+          done
+      - name: Se relancer
+        if: always()
+        run: gh workflow run frequence.yml --ref main
