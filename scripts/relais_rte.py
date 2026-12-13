@@ -37,6 +37,8 @@ def year_urls():
     lst = json.loads(get(BASE + 'archiveddata?category_id=generation&type_id=actual_generations_per_unit&sort=date&desc=date'))
     return [x['url'] for x in lst[:2]]  # année en cours, puis précédente
 
+WIND = set()  # groupes des parcs éoliens en mer
+
 def parse(raw):
     rows = {}
     pmax = {}
@@ -47,7 +49,10 @@ def parse(raw):
             if len(lines) < 3:
                 continue
             fil = lines[0].split('\t'); nm = lines[1].split('\t')
-            idx = [i for i, f in enumerate(fil) if 'nucl' in f.lower()]
+            idx = [i for i, f in enumerate(fil) if 'nucl' in f.lower() or 'olien en mer' in f.lower()]
+            for i in idx:
+                if 'olien en mer' in fil[i].lower():
+                    WIND.add(nm[i].strip())
             for l in lines[2:]:
                 c = l.split('\t')
                 m = re.match(r'(\d+)/(\d+)/(\d+) (\d+):', c[0])
@@ -82,7 +87,9 @@ def main(out):
             break
     if not rows:
         sys.exit('aucune donnée RTE')
-    names = sorted({k for v in rows.values() for k in v})
+    allnames = {k for v in rows.values() for k in v}
+    names = sorted(allnames - WIND)
+    wnames = sorted(allnames & WIND)
     ts = sorted(rows)[-HOURS:]
     data = {
         'src': 'RTE · Production réalisée par groupe',
@@ -91,11 +98,14 @@ def main(out):
         'pmax': [round(pmax.get(n, 0)) for n in names],
         't': ts,
         'v': [[(round(rows[t][n]) if n in rows[t] else None) for n in names] for t in ts],
+        'wnames': wnames,
+        'wpmax': [round(pmax.get(n, 0)) for n in wnames],
+        'wv': [[(round(rows[t][n]) if n in rows[t] else None) for n in wnames] for t in ts],
     }
     with open(out, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
     last = datetime.fromtimestamp(ts[-1] / 1000, PARIS)
-    print(f'{len(names)} réacteurs, dernière heure {last:%d/%m %H:%M}, {sum(1 for v in data["v"][-1] if v and v > 50)} en production')
+    print(f'{len(names)} réacteurs, dernière heure {last:%d/%m %H:%M}, {sum(1 for v in data["v"][-1] if v and v > 50)} en production, {len(wnames)} groupes éoliens en mer')
 
 if __name__ == '__main__':
     main(sys.argv[1] if len(sys.argv) > 1 else 'data/reacteurs.json')
