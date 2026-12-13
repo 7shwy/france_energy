@@ -117,7 +117,7 @@ details a{color:inherit}
   <p><b style="color:var(--ink);font-weight:500">Mesuré par RTE</b> : mix et consommation, solde de chaque région, échanges avec chaque pays, consommation des 20 métropoles.</p>
   <p><b style="color:var(--ink);font-weight:500">Estimé ici</b> : intensité carbone régionale (facteurs cycle de vie d'electricityMaps : nucléaire 12, éolien 11, hydraulique 24, solaire 45, bioénergies 230, gaz 490, fioul 650, charbon 820 g ; imports à l'intensité française) ; transferts entre régions (soldes régionaux répartis par plus court chemin) ; rien centrale par centrale : la production affichée pour une centrale est toujours celle mesurée par RTE (groupes de 100 MW et plus : hydraulique, gaz, charbon, fioul, biomasse, stockage), sinon « non publiée ». Pour les parcs éoliens terrestres, l'hélice suit le taux de charge éolien régional mesuré ; consommation des communes (consommation régionale × part de population).</p>
   <p><b style="color:var(--ink);font-weight:500">Réacteurs nucléaires</b> : production horaire mesurée de chacun des 57 réacteurs, publiée par RTE (« Production réalisée par groupe »). Un réacteur est compté en fonctionnement au-delà de 50 MW nets. Un réacteur arrêté est dit « en maintenance » quand EDF a déclaré pour lui un arrêt planifié en cours (indisponibilités REMIT, open data EDF), sinon « à l'arrêt ». Les 5 parcs éoliens en mer en service (Saint-Brieuc, Yeu-Noirmoutier, Dieppe-Le Tréport, Saint-Nazaire, Fécamp) sont aussi mesurés un par un dans ce fichier. La pastille du trèfle violet donne le nombre de réacteurs en production. Technologie : palier de chaque réacteur à eau pressurisée (CP0, CP1, CP2 : 900 MW ; P4, P'4 : 1300 MW ; N4 : 1450 MW ; EPR : 1650 MW, Flamanville 3). Aucun EPR2 n'est encore en service. Si le relais horaire a du retard, la fiche montre la dernière heure publiée par RTE, avec sa date.</p>
-  <p><b style="color:var(--ink);font-weight:500">Interconnexions</b> : flux physiques mesurés sur chaque interconnexion (Espagne, Italie, Suisse, Allemagne, Belgique, IFA et IFA2 vers la Grande-Bretagne), publiés par RTE au pas de 15 min et relayés chaque heure ; ElecLink n'y figure pas. RTE ne publie plus de capacité d'échange en temps réel (calcul « flow-based »), donc aucun taux d'utilisation n'est affiché. <b style="color:var(--ink);font-weight:500">Météo</b> : vent à 100 m et ensoleillement issus des modèles météo via Open-Meteo, pour éclairer la production éolienne et solaire ; ce ne sont pas des mesures de production.</p>
+  <p><b style="color:var(--ink);font-weight:500">Interconnexions</b> : flux physiques mesurés sur chaque interconnexion (Espagne, Italie, Suisse, Allemagne, Belgique, IFA et IFA2 vers la Grande-Bretagne), publiés par RTE au pas de 15 min et relayés chaque heure ; ElecLink n'y figure pas. RTE ne publie plus de capacité d'échange en temps réel (calcul « flow-based »), donc aucun taux d'utilisation n'est affiché. <b style="color:var(--ink);font-weight:500">Météo</b> : vent à 100 m et ensoleillement issus des modèles météo via Open-Meteo, pour éclairer la production éolienne et solaire ; ce ne sont pas des mesures de production. <b style="color:var(--ink);font-weight:500">Réseau</b> : lignes 400 kV et 225 kV et postes, tracé d'après OpenStreetMap (© contributeurs OpenStreetMap, ODbL), car ODRÉ ne diffuse pas le tracé géographique des lignes RTE ; mis à jour chaque mois. <b style="color:var(--ink);font-weight:500">Fleuves</b> : Natural Earth (domaine public), simplifiés.</p>
   <p>La Corse (réseau EDF SEI) n'est pas couverte. Couleurs et échelle carbone d'electricityMaps ; pictogrammes dessinés pour cette page.</p></details></div>
 </aside>
 
@@ -173,6 +173,11 @@ details a{color:inherit}
 #map .wx .wxhit{cursor:help}
 .ex.fx{grid-template-columns:minmax(6.4em,max-content) minmax(0,1fr) minmax(0,1fr) 4.8em 60px}
 .ex.fx svg{display:block}
+#map .n400{fill:none;stroke:#ff5a6e;stroke-width:1.3;stroke-opacity:.9;vector-effect:non-scaling-stroke}
+#map .n225{fill:none;stroke:#ffb340;stroke-width:.7;stroke-opacity:.75;vector-effect:non-scaling-stroke}
+#map .np circle{fill:#fff;stroke:#ff5a6e;stroke-width:1;vector-effect:non-scaling-stroke;cursor:help}
+#map .riv{fill:none;stroke:#3d9cff;stroke-width:1.6;stroke-opacity:.9;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:help}
+#map .riv:hover{stroke-width:3}
 #map .pin{fill:#fff;stroke:#0e0f11;vector-effect:non-scaling-stroke}
 .fl{position:absolute;background:#17191bee;border:1px solid var(--line);border-radius:8px;backdrop-filter:blur(6px)}
 .search{top:14px;left:14px;width:min(300px,calc(100% - 28px));display:flex;align-items:center;gap:8px;padding:0 10px}
@@ -215,12 +220,12 @@ details a{color:inherit}
 <section class="mapw">
   <svg id="map" role="img" aria-label="Carte de la France : intensité carbone, échanges, centrales et villes"></svg>
   <div class="fl search"><svg class="ic" style="color:var(--dim)"><use href="#ic-search"/></svg><label for="q" style="position:absolute;left:-9999px">Chercher une commune</label><input id="q" type="search" placeholder="Chercher une commune" autocomplete="off"><div class="sr" id="sr"></div></div>
-  <div class="fl layers" role="group" aria-label="Couches"><button type="button" id="lflows" aria-pressed="true">Échanges</button><button type="button" id="lplants" aria-pressed="true" aria-expanded="false" aria-controls="pmenu">Centrales ▾</button><button type="button" id="lcities" aria-pressed="true">Villes</button><button type="button" id="lwx" aria-pressed="false" title="Météo : vent, puis soleil, puis masquée">Météo</button></div>
+  <div class="fl layers" role="group" aria-label="Couches"><button type="button" id="lflows" aria-pressed="true">Échanges</button><button type="button" id="lplants" aria-pressed="true" aria-expanded="false" aria-controls="pmenu">Centrales ▾</button><button type="button" id="lcities" aria-pressed="true">Villes</button><button type="button" id="lwx" aria-pressed="false" title="Météo : vent, puis soleil, puis masquée">Météo</button><button type="button" id="lnet" aria-pressed="false">Réseau</button><button type="button" id="lriv" aria-pressed="false">Fleuves</button></div>
   <div class="fl menu" id="pmenu"></div>
   <div class="fl" id="card"><button class="x" type="button" id="cardx" aria-label="Fermer">×</button><div id="cardb"></div></div>
   <div class="fl leg"><label for="mode" style="position:absolute;left:-9999px">Couleur de la carte</label>
     <select id="mode"><option value="ci">Intensité carbone</option><option value="lowc">Part bas-carbone</option><option value="renew">Part renouvelable</option><option value="bal">Solde import / export</option><option value="conso">Consommation</option></select>
-    <div id="legend"></div><div id="plegend"></div><div id="wxleg"></div></div>
+    <div id="legend"></div><div id="plegend"></div><div id="wxleg"></div><div id="netleg"></div></div>
   <div class="fl zb"><button type="button" id="zin" aria-label="Zoomer">+</button><button type="button" id="zout" aria-label="Dézoomer">−</button><button type="button" id="zreset" aria-label="Vue entière" style="font-size:13px">⤢</button></div>
   <div class="fl time"><div><small>Heure de Paris</small><b class="num" id="tlabel">—</b></div><input type="range" id="slider" min="0" max="0" value="0" aria-label="Choisir l'instant sur les dernières 24 heures"><button class="ghost" id="golive" type="button" aria-pressed="true">● Direct</button></div>
 </section>
@@ -237,7 +242,9 @@ aside>.sec,#extra{order:2;background:var(--panel)}
 }
 @media(max-width:600px){
 #wxleg{display:none}
-.layers button{padding:0 8px}
+.layers button{padding:0 8px;white-space:nowrap;flex:none}
+.layers{max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none}
+#netleg{display:none}
 .zb{display:none}
 .search{top:10px;left:10px;width:calc(100% - 20px)}
 .layers{top:58px;left:10px;right:auto}
@@ -506,6 +513,7 @@ async function loadMetros(codes){
 const svg=d3.select('#map'),zg=svg.append('g');
 const gR=zg.append('g'),gS=zg.append('g'),gC=zg.append('g'),gM=zg.append('g'),gP=zg.append('g'),gL=zg.append('g'),gF=zg.append('g'),gX=zg.append('g');
 const gW=zg.insert('g',()=>gC.node()).style('display','none');
+const gV=zg.insert('g',()=>gW.node()).style('display','none'),gN=zg.insert('g',()=>gW.node()).style('display','none');
 const proj=d3.geoConicConformal().parallels([44,49]).rotate([-3,0]);
 const path=d3.geoPath(proj);
 const feats=GEO.features;
@@ -538,7 +546,7 @@ function sizeMap(){
   CEN['93'][0]-=10;CEN['84'][1]+=6;CEN['11'][1]+=1;
   for(const k in NB)CEN[k]=proj(NB[k][2]);
   lab.attr('transform',d=>`translate(${CEN[d.properties.code]})`);
-  placeStatic();drawSel();drawFlows();rescale();
+  placeStatic();drawSel();drawFlows();drawNet();drawRiv();rescale();
 }
 function placeStatic(){
   for(const c of CITIES)c.xy=proj(c.ll);
@@ -584,6 +592,7 @@ function rescale(){
   gF.style('display',on('lflows')?null:'none');gX.style('display',on('lflows')?null:'none');
   gF.selectAll('g.ar').attr('transform',d=>`translate(${d.xy}) rotate(${d.ang}) scale(${d.s*Math.min(gk,1.4)/k})`);
   gC.selectAll('circle.pin').attr('r',4/k);
+  gN.selectAll('g.np circle').attr('r',d=>(d[2]===400?2.2:1.5)*Math.min(gk,1.6)/k).style('display',d=>d[2]===400||k>=3?null:'none');
   gW.selectAll('g.wx').attr('transform',d=>`translate(${proj(d.p.ll)}) scale(${SC()*Math.min(gk,1.6)/k})`);
 }
 const ZB=()=>svg.transition().duration(350);
@@ -725,6 +734,26 @@ async function loadWxP(p){const k=p.ll.join(',');WXP[k]='…';try{const j=await 
 function wxCard(p){if(!(isW(p)||p.m==='solar'))return'';const c=WXP[p.ll.join(',')];if(!c){loadWxP(p);return''}if(c==='…')return'';const h=hIdx(c.t,times[cur]??Date.now());if(h<0)return'';
   const src=` <span style="color:var(--dim)">(Open-Meteo, modèle météo, ${tH.format(c.t[h])})</span>`;
   return isW(p)?`<p>Météo sur place : vent à 100 m ${nf.format(c.h.wind_speed_100m[h])} km/h, venant du ${card8(c.h.wind_direction_100m[h])}${src}</p>`:`<p>Météo sur place : ensoleillement ${nf.format(c.h.shortwave_radiation[h])} W/m², nébulosité ${nf.format(c.h.cloud_cover[h])} %${src}</p>`}
+/* calques réseau (OSM) et fleuves */
+const DATA=RX_URL.replace(/reacteurs\.json$/,'');let NET=null,RIV=null;
+const onL=id=>$(id).getAttribute('aria-pressed')==='true';
+const lineGeo=a=>({type:'MultiLineString',coordinates:a.map(f=>{const c=[];for(let i=0;i<f.length;i+=2)c.push([f[i],f[i+1]]);return c})});
+function netLeg(){const L=$('netleg');if(!L)return;const it=[];if(onL('lnet'))it.push(['#ff5a6e','400 kV'],['#ffb340','225 kV']);if(onL('lriv'))it.push(['#3d9cff','Fleuves']);
+  L.innerHTML=it.length?'<div class="chips" style="margin-top:6px">'+it.map(([c,t])=>`<span><i style="background:${c};width:14px;height:2px;border-radius:1px"></i>${t}</span>`).join('')+'</div>':''}
+function drawNet(){const show=onL('lnet')&&NET&&NET!=='…';gN.style('display',show?null:'none');if(!show)return;
+  if(gN.select('path').empty()){NET.g4=lineGeo(NET.l400);NET.g2=lineGeo(NET.l225);
+    gN.append('path').attr('class','n225').on('mousemove',ev=>tip(ev,'<b>Ligne 225 kV</b><span>Tracé © contributeurs OpenStreetMap</span>')).on('mouseleave',hideTip);
+    gN.append('path').attr('class','n400').on('mousemove',ev=>tip(ev,'<b>Ligne 400 kV</b><span>Tracé © contributeurs OpenStreetMap</span>')).on('mouseleave',hideTip);gN.append('g').attr('class','np')}
+  gN.select('path.n225').attr('d',path(NET.g2));gN.select('path.n400').attr('d',path(NET.g4));
+  gN.select('g.np').selectAll('circle').data(NET.postes).join('circle').attr('cx',p=>proj(p)[0]).attr('cy',p=>proj(p)[1])
+    .on('mousemove',(ev,p)=>tip(ev,`<b>${esc(p[3]||'Poste')}</b>Poste ${p[2]} kV<br><span>© contributeurs OpenStreetMap</span>`)).on('mouseleave',hideTip);
+  rescale()}
+function drawRiv(){const show=onL('lriv')&&RIV&&RIV!=='…';gV.style('display',show?null:'none');if(!show)return;
+  gV.selectAll('path').data(RIV.features).join('path').attr('class','riv').attr('d',path).on('mousemove',(ev,f)=>tip(ev,`<b>${esc(f.properties.n)}</b><span>Natural Earth</span>`)).on('mouseleave',hideTip)}
+async function toggleL(id){const b=$(id),o=!onL(id);b.setAttribute('aria-pressed',o?'true':'false');netLeg();
+  if(id==='lnet'){if(o&&!NET){NET='…';try{NET=await getJSON(DATA+'reseau.json')}catch(e){NET=null;b.setAttribute('aria-pressed','false');netLeg();showErr('Réseau haute tension non chargé ('+e.message+').')}}drawNet()}
+  else{if(o&&!RIV){RIV='…';try{RIV=await getJSON(DATA+'fleuves.json')}catch(e){RIV=null;b.setAttribute('aria-pressed','false');netLeg()}}drawRiv()}}
+$('lnet').addEventListener('click',()=>toggleL('lnet'));$('lriv').addEventListener('click',()=>toggleL('lriv'));
 function plantName(p){return p.name||PM[p.m][0]+' · '+p.com}
 const UNIT={"nuclear": "Tranches", "hydro": "Groupes", "hydro storage": "Groupes", "wind": "Éoliennes", "offshore": "Éoliennes", "solar": "Installations", "biomass": "Groupes", "gas": "Groupes", "coal": "Groupes", "oil": "Groupes", "battery storage": "Unités"};
 function plantInfo(p){const x=p.m==='nuclear'?rxSite(p):null;if(x)return{lf:x.cap?x.mw/x.cap:null,u:x.n,lab:UNIT[p.m],run:x.run,prod:x.mw,real:x};
