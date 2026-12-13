@@ -30,7 +30,7 @@ jobs:
           git config user.name "relais-rte"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/reacteurs.json
-          git diff --cached --quiet || (git commit -m "Données RTE $(date -u +%Y-%m-%dT%H:%MZ)" && git push)
+          git diff --cached --quiet || { git commit -m "Données RTE $(date -u +%Y-%m-%dT%H:%MZ)" && for i in 1 2 3 4; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done; }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
