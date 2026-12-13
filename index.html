@@ -129,6 +129,11 @@ details a{color:inherit}
     <div class="gauges" id="gauges"></div>
     <div class="stats" id="stats"></div>
   </div>
+  <div class="sec" id="fqsec"><h3>Fréquence du réseau <small id="fqsrc">Europe continentale · mesure à la seconde</small></h3>
+    <div class="fqrow"><b class="num" id="fqv">—</b><span class="num" id="fqd"></span><span class="fqage" id="fqage"></span></div>
+    <svg class="chart" id="fqchart" height="54"></svg>
+    <details class="fqx"><summary>Comment la lire</summary><p>La fréquence est la même dans toute l'Europe continentale, du Portugal à la Turquie : tous les alternateurs tournent ensemble. Au-dessus de 50 Hz, la production dépasse la consommation ; en dessous, c'est l'inverse. ±50 mHz est l'écart normal (plus marqué aux changements d'heure, quand les centrales démarrent ou s'arrêtent). À 49,8 Hz toutes les réserves automatiques sont activées ; à 49,0 Hz des consommateurs sont délestés. Mesure : Fraunhofer ISE, Fribourg (Allemagne), via Energy-Charts.</p></details>
+  </div>
   <div class="sec"><h3>Mix de production <span style="display:flex;gap:8px;align-items:center"><small id="mixsum"></small><span class="seg" role="group" aria-label="Unité"><button type="button" data-u="mw" aria-pressed="true">MW</button><button type="button" data-u="pct" aria-pressed="false">%</button></span></span></h3><div class="mix" id="mix"></div></div>
   <div class="sec"><h3>Intensité carbone <small>24 h · gCO₂eq/kWh</small></h3><svg class="chart" id="cichart" height="90"></svg></div>
   <div class="sec"><h3>Production et consommation <span style="display:flex;gap:8px;align-items:center"><small id="chunit">24 h · MW</small><span class="seg" role="group" aria-label="Unité"><button type="button" data-u="mw" aria-pressed="true">MW</button><button type="button" data-u="pct" aria-pressed="false">%</button></span></span></h3><svg class="chart" id="chart" height="170"></svg><div class="cleg" id="clegend"></div></div>
@@ -241,6 +246,9 @@ details a{color:inherit}
 #card .x{position:absolute;right:4px;top:4px;width:30px;height:30px;border:0;background:none;font-size:16px;cursor:pointer;color:var(--mute)}
 #card .sub{color:var(--mute);font-size:12px}
 #card b.big{display:block;font-size:22px;font-weight:500;margin:8px 0 0}
+.fqrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 4px}#fqv{font-size:22px;font-weight:500;color:var(--ink)}#fqd{font-size:13px}#fqage{font-size:12px;color:var(--mute);margin-left:auto}
+#fqd.ok{color:#5cc98a}#fqd.mid{color:#e8b43a}#fqd.bad{color:#ff6b5e}.fqx summary{font-size:12px;color:var(--mute);cursor:pointer;margin-top:2px}.fqx p{font-size:12px;line-height:1.45;color:var(--mute);margin:6px 0 0}
+#fqchart .z{stroke:#ffffff40;stroke-dasharray:3 3}#fqchart .b{fill:#ffffff0a}#fqchart path.l{fill:none;stroke:#8fb8ff;stroke-width:1.4}#fqchart text{fill:var(--mute);font-size:10px}
 #card p{margin:6px 0 0;color:var(--mute);font-size:12px;line-height:1.5}
 #tip{position:fixed;pointer-events:none;background:#1f2124f2;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:12px;display:none;z-index:9;max-width:260px;line-height:1.45}
 #tip b{display:block;font-weight:500;font-size:13px;margin-bottom:2px}
@@ -1004,6 +1012,30 @@ function restoreUI(){let s=null;try{s=JSON.parse(localStorage.getItem(UIK)||'nul
   if(s.u==='pct'||s.u==='mw'){UNITM=s.u;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.u===UNITM?'true':'false'))}
   legend()}
 sizeMap();legend();restoreUI();document.addEventListener('click',()=>setTimeout(saveUI,0),true);document.addEventListener('change',()=>setTimeout(saveUI,0),true);
+const FQ_RAW='https://raw.githubusercontent.com/7shwy/france_energy/frequence/f/';
+const fqT=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+let FQ=null,FQslot=0,FQbusy=false;
+function fqNorm(d){if(!d||!Array.isArray(d.f))return null;let i=d.f.length-1;while(i>=0&&d.f[i]==null)i--;if(i<0)return null;return{t0:d.t0,f:d.f,last:d.t0+i,v:d.f[i]}}
+function fqTake(d){const n=fqNorm(d);if(n&&(!FQ||n.last>=FQ.last)){FQ=n;drawFQ()}}
+async function loadFQ(){if(FQbusy||document.hidden)return;FQbusy=true;try{
+  const s=Math.floor(Date.now()/15000);let got=false;
+  for(const k of [s,s-1,s-2]){if(k<=FQslot)break;try{const r=await fetch(FQ_RAW+k+'.json');if(r.ok){fqTake(await r.json());FQslot=k;got=true;break}}catch(e){}}
+  if(!got&&(!FQ||Date.now()/1000-FQ.last>120)){try{fqTake(await getJSON(DATA+'frequence.json?v='+Date.now()))}catch(e){}}
+ }finally{FQbusy=false}}
+function fqAge(){if(!FQ)return;const a=Math.max(0,Math.round(Date.now()/1000-FQ.last));$('fqage').textContent=fqT.format(new Date(FQ.last*1000))+' · il y a '+(a<120?a+' s':Math.round(a/60)+' min')}
+function drawFQ(){if(!FQ)return;const v=50+FQ.v/1000,d=FQ.v;
+  $('fqv').textContent=v.toLocaleString('fr-FR',{minimumFractionDigits:3,maximumFractionDigits:3})+' Hz';
+  const e=$('fqd');e.textContent=(d>0?'+':d<0?'−':'±')+Math.abs(Math.round(d))+' mHz';e.className='num '+(Math.abs(d)<50?'ok':Math.abs(d)<100?'mid':'bad');
+  e.title=d>0?'production supérieure à la consommation':d<0?'consommation supérieure à la production':'équilibre';fqAge();
+  const svg=d3.select('#fqchart'),W=svg.node().clientWidth||300,H=54,n0=Math.max(0,FQ.last-FQ.t0-300),pts=[];
+  for(let i=n0;i<=FQ.last-FQ.t0;i++)if(FQ.f[i]!=null)pts.push([FQ.t0+i,FQ.f[i]]);
+  const m=Math.max(60,...pts.map(p=>Math.abs(p[1])))*1.1,x=d3.scaleLinear().domain([FQ.last-300,FQ.last]).range([30,W-2]),y=d3.scaleLinear().domain([-m,m]).range([H-4,4]);
+  svg.selectAll('*').remove();svg.append('rect').attr('class','b').attr('x',30).attr('width',W-32).attr('y',y(50)).attr('height',y(-50)-y(50));
+  svg.append('line').attr('class','z').attr('x1',30).attr('x2',W-2).attr('y1',y(0)).attr('y2',y(0));
+  svg.append('text').attr('x',0).attr('y',y(0)+3).text('50 Hz');
+  svg.append('path').attr('class','l').attr('d',d3.line().defined(p=>p[1]!=null).x(p=>x(p[0])).y(p=>y(p[1]))(pts));
+  svg.append('text').attr('x',W-2).attr('y',H-1).attr('text-anchor','end').text('5 min')}
+loadFQ();setInterval(loadFQ,5000);setInterval(fqAge,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadFQ()});addEventListener('resize',drawFQ);
 loadLive();loadStatic();loadRX();loadEDF();loadWx();setInterval(()=>{loadRX();loadEDF()},5*60*1000);setInterval(loadWx,15*60*1000);
 setInterval(loadLive,5*60*1000);
 }
