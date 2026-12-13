@@ -30,7 +30,14 @@ h1,h2,h3{margin:0;font-weight:500;line-height:1.15}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:900px){body{overflow:auto}}
 </style>
-<style>@media(min-width:901px) and (max-width:1240px){.mapw .layers{top:62px;left:14px;right:auto}}</style>
+<style>@media(min-width:901px) and (max-width:1240px){.mapw .layers{top:62px;left:14px;right:auto}.mapw #card{top:122px;max-height:calc(100% - 210px);overflow-y:auto}}
+@media(pointer:coarse){.layers button{height:38px;padding:0 11px;font-size:13px}.seg button{height:30px;min-width:38px;font-size:12px}.zb button{width:44px;height:44px;font-size:19px}.menu label{min-height:42px;font-size:13.5px}.menu input{width:18px;height:18px}
+  #card .x,#cardx{min-width:40px;min-height:40px;font-size:20px}input[type=range]{height:34px}input[type=range]::-webkit-slider-thumb{width:28px;height:28px}
+  select{min-height:38px;font-size:14px}}
+@media(pointer:coarse) and (min-width:601px) and (max-width:1240px){#plegend>div+div{display:none}}
+#map{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#map .pl .hit{fill:transparent;stroke:none}</style>
+<style></style>
 <style>.brand .logo{width:24px;height:24px;flex:none;margin-right:-1px}.brand b{white-space:nowrap}.brand .live{min-width:0;white-space:nowrap}</style>
 </head>
 <body>
@@ -202,7 +209,7 @@ details a{color:inherit}
 #map .riv{fill:none;stroke:#3d9cff;stroke-width:1.6;stroke-opacity:.9;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:help}
 #map .riv:hover{stroke-width:3}
 #map .pin{fill:#fff;stroke:#0e0f11;vector-effect:non-scaling-stroke}
-.fl{position:absolute;background:#17191bee;border:1px solid var(--line);border-radius:8px;backdrop-filter:blur(6px)}
+.fl{position:absolute;background:#17191bf5;border:1px solid var(--line);border-radius:8px}
 .search{top:14px;left:14px;width:min(300px,calc(100% - 28px));display:flex;align-items:center;gap:8px;padding:0 10px}
 .search input{flex:1;height:38px;border:0;background:none;font-size:16px;outline:none}
 .search input::placeholder{color:var(--dim)}
@@ -552,10 +559,13 @@ const SHOWN=new Set(['nuclear','hydro storage']);
 const PORDER=['nuclear','hydro','hydro storage','wind','offshore','solar','biomass','gas','coal','oil','battery storage'];
 let W0=800,H0=700,T=d3.zoomIdentity,CEN={};
 let RSQ=0,RSK=-1;function schedRescale(){if(!RSQ)RSQ=requestAnimationFrame(()=>{RSQ=0;RSK=T.k;rescale()})}
-const zoom=d3.zoom().scaleExtent([1,60]).on('start',()=>{svg.classed('moving',true);try{svg.node().pauseAnimations()}catch(e){}})
-  .on('zoom',ev=>{T=ev.transform;zg.attr('transform',T);if(T.k!==RSK)schedRescale()})
-  .on('end',()=>{svg.classed('moving',false);try{svg.node().unpauseAnimations()}catch(e){}if(T.k!==RSK)schedRescale()});
-svg.call(zoom).on('dblclick.zoom',null);
+let T0=null;const zsel=d3.select(svg.node().parentNode);
+function gestEnd(){if(!T0)return;T0=null;zg.attr('transform',T);svg.style('transform',null);RSK=T.k;rescale()}
+const zoom=d3.zoom().scaleExtent([1,60]).filter(ev=>(!ev.ctrlKey||ev.type==='wheel')&&!ev.button&&!!(ev.target&&ev.target.closest&&ev.target.closest('#map')))
+  .on('start',()=>{svg.classed('moving',true);try{svg.node().pauseAnimations()}catch(e){}if(!T0)T0=T})
+  .on('zoom',ev=>{T=ev.transform;if(T0){const s=T.k/T0.k;svg.style('transform',`translate(${T.x-s*T0.x}px,${T.y-s*T0.y}px) scale(${s})`)}else{zg.attr('transform',T);if(T.k!==RSK)schedRescale()}})
+  .on('end',()=>{svg.classed('moving',false);try{svg.node().unpauseAnimations()}catch(e){}gestEnd()});
+zsel.call(zoom).on('dblclick.zoom',null);svg.style('transform-origin','0 0').style('will-change','transform');
 gR.selectAll('path').data(feats).join('path').attr('class',d=>REG[d.properties.code]?'rg':'rg off')
   .on('mousemove',(ev,d)=>tipRegion(ev,d.properties.code)).on('mouseleave',hideTip)
   .on('click',(ev,d)=>{if(REG[d.properties.code])select(sel===d.properties.code?null:d.properties.code)});
@@ -586,7 +596,7 @@ function placeStatic(){
   gC.selectAll('text').text(d=>d.n);
   gM.selectAll('circle').data(METROS,d=>d.code).join('circle').attr('class','mt').attr('cx',d=>d.xy[0]).attr('cy',d=>d.xy[1])
     .on('mousemove',(ev,d)=>tipMetro(ev,d)).on('mouseleave',hideTip).on('click',(ev,d)=>{ev.stopPropagation();showMetro(d)});
-  gP.selectAll('g').data(PLANTS,d=>d.com+d.m+(d.name||'')).join(en=>{const g=en.append('g').attr('class','pl');g.append('circle').attr('class','rg2');g.append('use');const w=g.append('g').attr('class','wtd').style('display','none'),r=w.append('g').attr('class','wtr');r.append('circle').attr('r',9.6).attr('fill','none');for(const a of [0,120,240])r.append('path').attr('transform',`rotate(${a})`).attr('d','M0 -.2 C1.3 -2.5 1 -6.5 0 -9.6 C-.5 -6.5 -.7 -2.5 0 -.2 Z').attr('fill','#e8fbff').attr('opacity',0.95);w.append('circle').attr('r',1.15).attr('fill','#fff');return g}).classed('nuc',d=>d.m==='nuclear').classed('stp',d=>d.m==='hydro storage').each(function(d){if(d.m==='nuclear'&&d3.select(this).select('text.rc').empty())d3.select(this).append('text').attr('class','rc');if(d.m==='hydro storage'&&d3.select(this).select('text.sp').empty())d3.select(this).append('text').attr('class','sp')})
+  gP.selectAll('g').data(PLANTS,d=>d.com+d.m+(d.name||'')).join(en=>{const g=en.append('g').attr('class','pl');g.append('circle').attr('class','hit');g.append('circle').attr('class','rg2');g.append('use');const w=g.append('g').attr('class','wtd').style('display','none'),r=w.append('g').attr('class','wtr');r.append('circle').attr('r',9.6).attr('fill','none');for(const a of [0,120,240])r.append('path').attr('transform',`rotate(${a})`).attr('d','M0 -.2 C1.3 -2.5 1 -6.5 0 -9.6 C-.5 -6.5 -.7 -2.5 0 -.2 Z').attr('fill','#e8fbff').attr('opacity',0.95);w.append('circle').attr('r',1.15).attr('fill','#fff');return g}).classed('nuc',d=>d.m==='nuclear').classed('stp',d=>d.m==='hydro storage').each(function(d){if(d.m==='nuclear'&&d3.select(this).select('text.rc').empty())d3.select(this).append('text').attr('class','rc');if(d.m==='hydro storage'&&d3.select(this).select('text.sp').empty())d3.select(this).append('text').attr('class','sp')})
     .attr('transform',d=>`translate(${d.xy})`)
     .on('mousemove',(ev,d)=>tipPlant(ev,d)).on('mouseleave',hideTip).on('click',(ev,d)=>{ev.stopPropagation();showPlant(d);zoomTo(d.ll,Math.max(T.k,5))});
   gP.selectAll('circle.rg2').attr('stroke',d=>PM[d.m][1]);
@@ -610,6 +620,7 @@ function rescale(){
   gP.selectAll('g.pl').style('display',d=>SHOWN.has(d.m)&&((d.m==='solar'||d.m==='wind')?d.pmax>=smallMin:true)?null:'none');
   const nk=d=>(d===HL?1.45:1)*(d.m==='nuclear'?1.25*Math.min(gk,2.6):Math.min(gk,1.6));
   gP.selectAll('circle.hlr').attr('r',d=>rP(d.pmax)*nk(d)*1.3/k);
+  gP.selectAll('circle.hit').attr('r',d=>Math.max(rP(d.pmax)*nk(d),COARSE?15:0)/k);
   gH.selectAll('g.hc').each(function(d){const g=d3.select(this);let r=4.5;if(d.kind==='metro'){const v=metroAt(d.o.code,times[cur]);r=(3+Math.sqrt(v?v.v:100)/6)*SC()*gk}else r=Math.max(4.5,rC(d.o.pop||0)*gk*1.4);
     g.select('circle.hcd').attr('r',(d.kind==='metro'?0:r)/k);g.select('circle.hlr').attr('r',(r*1.3+5)/k);if(d.kind==='city')gC.select('g.hl text.cl').attr('x',(r*1.3+9)/k)});
   gP.selectAll('circle.rg2').attr('r',d=>rP(d.pmax)*nk(d)/k);
@@ -629,7 +640,7 @@ function rescale(){
     gN.select('path.np2').attr('d',k>=3?NET.pp.filter(p=>p.kv!==400).map(ring(rr(1.5))).join(''):'')}
   gW.selectAll('g.wx').attr('transform',d=>`translate(${proj(d.p.ll)}) scale(${SC()*Math.min(gk,1.6)/k})`);
 }
-const ZB=()=>svg.transition().duration(350);
+const ZB=()=>zsel.transition().duration(350);
 $('zin').addEventListener('click',()=>ZB().call(zoom.scaleBy,1.8));
 $('zout').addEventListener('click',()=>ZB().call(zoom.scaleBy,1/1.8));
 $('zreset').addEventListener('click',()=>ZB().call(zoom.transform,d3.zoomIdentity));
@@ -720,7 +731,7 @@ function plantLF(p){if(p.m!=='nuclear')return null;const col=PM[p.m][3];if(!col)
 function cityEst(c){const r=regAt(c.r,times[cur]);if(!r||!POP[c.r])return null;return r.consommation*c.pop/POP[c.r]}
 
 /* ---------- Infobulles et fiches ---------- */
-const NOHOVER=matchMedia('(hover: none)').matches;let tipT=0;
+const NOHOVER=matchMedia('(hover: none)').matches,COARSE=matchMedia('(pointer: coarse)').matches;let tipT=0;
 function tip(ev,html){if(NOHOVER){clearTimeout(tipT);tipT=setTimeout(hideTip,2500)}const T=$('tip');T.innerHTML=html;T.style.display='block';T.style.left=Math.min(ev.clientX+14,innerWidth-T.offsetWidth-8)+'px';T.style.top=Math.min(ev.clientY+14,innerHeight-T.offsetHeight-8)+'px'}
 function hideTip(){$('tip').style.display='none'}
 function tipRegion(ev,code){
@@ -841,7 +852,7 @@ function showMetro(m){const v=metroAt(m.code,times[cur]),a=M.get(m.code)||[];
   card(`<h4>${ic('city','color:var(--mute)')}${esc(m.n)}</h4><div class="sub">${nf.format(m.pop||0)} residents · RTE measurement</div><b class="big num">${v?mw(v.v):'—'}</b><div class="sub">${v?'measured consumption · '+tDH(v.t)+(v.t<times[cur]?', latest published measurement':''):'no measurement'}</div>${a.length>1?`<p>Last hours: from ${mw(d3.min(a,x=>x.v))} to ${mw(d3.max(a,x=>x.v))}</p>`:''}`,{kind:'metro',o:m,ll:m.ll});
 }
 function drawPin(){gC.selectAll('circle.pin').data(pin&&pin.temp?[pin]:[]).join('circle').attr('class','pin').attr('cx',p=>proj(p.ll)[0]).attr('cy',p=>proj(p.ll)[1]).attr('r',4/T.k)}
-function zoomTo(ll,k){const [x,y]=proj(ll);let cy=H0/2;const mr=$('map').getBoundingClientRect(),cr=$('card').getBoundingClientRect();if(cr.height&&cr.width>mr.width*0.7&&cr.top<mr.bottom&&cr.top>mr.top)cy=Math.max(90,(cr.top-mr.top)/2+50);svg.transition().duration(700).call(zoom.transform,d3.zoomIdentity.translate(W0/2,cy).scale(k).translate(-x,-y))}
+function zoomTo(ll,k){const [x,y]=proj(ll);let cy=H0/2;const mr=$('map').getBoundingClientRect(),cr=$('card').getBoundingClientRect();if(cr.height&&cr.width>mr.width*0.7&&cr.top<mr.bottom&&cr.top>mr.top)cy=Math.max(90,(cr.top-mr.top)/2+50);zsel.transition().duration(700).call(zoom.transform,d3.zoomIdentity.translate(W0/2,cy).scale(k).translate(-x,-y))}
 $('q').addEventListener('input',e=>{
   const v=normS(e.target.value.trim()),box=$('sr');
   if(v.length<2||!COMS.length){box.style.display='none';return}
