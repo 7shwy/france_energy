@@ -49,6 +49,7 @@ aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto
 .dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}
 .dot.on{background:#2AA364;box-shadow:0 0 0 3px #2aa36433}
 .ghost{height:30px;border:1px solid var(--line);background:transparent;border-radius:6px;padding:0 10px;font-size:12px;color:var(--mute);cursor:pointer}
+.lng{display:inline-flex;align-items:center;text-decoration:none}
 .ghost:hover{color:var(--ink);border-color:var(--dim)}
 .sec{padding:18px 20px;border-bottom:1px solid var(--line)}
 .sec:last-child{border-bottom:0}
@@ -66,7 +67,7 @@ aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto
 h3{font-size:12px;font-weight:500;color:var(--mute);margin:0 0 12px;display:flex;justify-content:space-between;gap:8px}
 h3 small{font-size:11px;color:var(--dim);font-weight:400}
 .mix{display:grid;gap:7px}
-.mr{display:grid;grid-template-columns:7.8em minmax(0,1fr) 4.6em 2.8em;gap:8px;align-items:center;font-size:12.5px}
+.mr{display:grid;grid-template-columns:7.8em minmax(0,1fr) 4.6em 4.4em;white-space:nowrap;gap:8px;align-items:center;font-size:12.5px}
 .mr>span:first-child{display:flex;align-items:center;gap:7px;color:var(--ink)}
 .mr .bar{height:8px;background:var(--card);border-radius:4px;overflow:hidden}
 .mr .bar i{display:block;height:100%;border-radius:4px}
@@ -99,7 +100,7 @@ details a{color:inherit}
 <aside>
   <div class="top">
     <div class="brand"><b>Électricité · France</b><span class="live"><span class="dot" id="dot"></span><span id="stamp">Chargement…</span></span></div>
-    <button class="ghost" id="reload" type="button">Actualiser</button>
+    <div style="display:flex;gap:6px"><a class="ghost lng" href="en/" hreflang="en" lang="en" title="English version">EN</a><button class="ghost" id="reload" type="button">Actualiser</button></div>
   </div>
   <div class="sec">
     <div class="zh"><div><h2 id="pname">France</h2><p id="ptime">—</p></div><button class="ghost" id="back" type="button">← France</button></div>
@@ -653,7 +654,7 @@ function plantInfo(p){const x=p.m==='nuclear'?rxSite(p):null;if(x)return{lf:x.ca
   const lf=plantLF(p),u=p.m==='nuclear'?Math.max(p.u,p.n):p.m==='solar'?p.u:p.n,lab=UNIT[p.m];
   let run=null;if(lf!=null&&u){run=lf<0.03?0:Math.max(1,Math.min(u,Math.round(u*lf+0.2)))}
   return {lf,u,lab,run,prod:lf==null?null:p.pmax*lf};}
-function rxList(x,lab='Réacteur'){return '<div class="rx">'+x.u.map(u=>{const f=Math.max(0,Math.min(1,(u.v||0)/u.pmax));return `<div><span class="${u.on?'':'off'}">${x.full?esc(title(u.n)):lab+' '+esc(u.n.replace(/^(ADP )?(\S+).*$/,(m,a,b)=>/^\d+$|^A\d/.test(b)?b:u.n.replace(/.*\s/,'')))}</span><span class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></span><span class="num ${u.on?'':'off'}" style="text-align:right${u.st==='maint'?';color:#d0a862':''}" title="${u.o?esc((u.o[1]==='F'?'Arrêt fortuit':'Arrêt planifié')+' · '+u.o[2]+' · fin prévue '+fmtEnd(u.o[4])):''}">${u.on?(UNITM==='pct'?pct(f):mw(u.v)):u.v!=null&&u.v<-1?'pompage '+mw(-u.v):u.st==='maint'?'maintenance':'arrêt'}</span></div>${u.st==='maint'?`<div class="note">jusqu'au ${fmtEnd(u.o[4])} selon EDF</div>`:u.st==='lim'?`<div class="note">puissance limitée pour maintenance (${mw(u.o[5])} dispo.)</div>`:''}`}).join('')+`</div><div class="src">${lab==='Réacteur'?'Maintenance : indisponibilités déclarées par EDF. ':''}RTE, production réalisée par groupe · créneau ${tH.format(x.t)}–${tH.format(x.t+3600e3)}</div>`}
+function rxList(x,lab='Réacteur'){return '<div class="rx">'+x.u.map(u=>{const f=Math.max(0,Math.min(1,(u.v||0)/u.pmax));return `<div><span class="${u.on?'':'off'}">${x.full?esc(title(u.n)):lab+' '+esc(u.n.replace(/^(ADP )?(\S+).*$/,(m,a,b)=>/^\d+$|^A\d/.test(b)?b:u.n.replace(/.*\s/,'')))}</span><span class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></span><span class="num ${u.on?'':'off'}" style="text-align:right${u.st==='maint'?';color:#d0a862':''}" title="${u.o?esc((u.o[1]==='F'?'Arrêt fortuit':'Arrêt planifié')+' · '+u.o[2]+' · fin prévue '+fmtEnd(u.o[4])):''}">${u.on?(UNITM==='pct'?pct(f):mw(u.v)):u.v!=null&&u.v<-1&&!u.st?'pompage '+mw(-u.v):u.st==='maint'?'maintenance':'arrêt'}</span></div>${u.st==='maint'?`<div class="note">jusqu'au ${fmtEnd(u.o[4])} selon EDF</div>`:u.st==='lim'?`<div class="note">puissance limitée pour maintenance (${mw(u.o[5])} dispo.)</div>`:''}`}).join('')+`</div><div class="src">${lab==='Réacteur'?'Maintenance : indisponibilités déclarées par EDF. ':''}RTE, production réalisée par groupe · créneau ${tH.format(x.t)}–${tH.format(x.t+3600e3)}</div>`}
 function plantRows(p){const x=plantInfo(p);
   return `<div class="tipg"><span>Puissance installée</span><em class="num">${mw(p.pmax)}</em><span>${x.lab}</span><em class="num">${x.u||'—'}</em>${x.run==null&&(x.wind||x.nodata)?'':x.gen?`<span>Groupes en fonctionnement</span><em class="num">${x.run} / ${x.u}</em>`:`<span>${x.lab} en fonctionnement</span><em class="num">${x.run==null?'—':(x.real?'':'≈ ')+x.run+' / '+x.u}</em>`}<span>${x.prod!=null&&x.prod<-1?'Pompage':'Puissance produite'}</span><em class="num">${x.nodata?'non publiée':x.prod==null?'—':x.prod<-1?mw(-x.prod):(x.real?'':'≈ ')+(UNITM==='pct'&&x.lf!=null?pct(x.lf)+' de la capacité':mw(x.prod))}</em></div>`}
 function tipPlant(ev,p){tip(ev,`<b>${esc(plantName(p))}</b><span>${esc(PM[p.m][0])} · ${esc(p.com)}</span>${plantRows(p)}<span style="display:block;margin-top:5px;font-size:11px">${p.m==='nuclear'&&rxSite(p)?'Mesuré par RTE, réacteur par réacteur':isW(p)?(rxWind(p)?'Mesuré par RTE, parc par parc':"RTE ne publie pas la production de ce parc. L'hélice suit l'éolien mesuré dans la région."):rxG(p)?'Mesuré par RTE, groupe par groupe':p.m==='nuclear'?"≈ estimé d'après le taux de charge régional (RTE)":'Production non publiée par RTE pour cette centrale'}</span>`)}
