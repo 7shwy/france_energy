@@ -681,6 +681,7 @@ function tipRegion(ev,code){
   const s=stats((R.get(times[cur])||{})[code],false);
   tip(ev,s?`<b>${esc(REG[code])}</b>${nf.format(s.ci)} gCO₂eq/kWh · low-carbon ${pct(s.lowc)}<br>Consumption ${mw(s.c)} · generation ${mw(s.p)}<br><span>${s.b>0?'Imports':'Exports'} ${mw(Math.abs(s.b))}</span>`:`<b>${esc(REG[code])}</b><span>No data at this time</span>`);
 }
+const tDH=t=>{const r=times[cur]??Date.now(),d=tDay.format(t);return(d===tDay.format(r)?'':d===tDay.format(r-864e5)?'yesterday ':d+' ')+tH.format(t)};
 function plantName(p){return p.name||PM[p.m][0]+' · '+p.com}
 const UNIT={"nuclear": "Reactors", "hydro": "Units", "hydro storage": "Units", "wind": "Turbines", "offshore": "Turbines", "solar": "Installations", "biomass": "Units", "gas": "Units", "coal": "Units", "oil": "Units", "battery storage": "Units"};
 function plantInfo(p){const x=p.m==='nuclear'?rxSite(p):null;if(x)return{lf:x.cap?x.mw/x.cap:null,u:x.n,lab:UNIT[p.m],run:x.run,prod:x.mw,real:x};
@@ -694,20 +695,20 @@ function plantRows(p){const x=plantInfo(p);
   return `<div class="tipg"><span>Installed capacity</span><em class="num">${mw(p.pmax)}</em>${p.m==='nuclear'&&x.real?techRow(x.real):''}<span>${x.lab}</span><em class="num">${x.u||'—'}</em>${x.run==null&&(x.wind||x.nodata)?'':x.gen?`<span>Units running</span><em class="num">${x.run} / ${x.u}</em>`:`<span>${x.lab} running</span><em class="num">${x.run==null?'—':(x.real?'':'≈ ')+x.run+' / '+x.u}</em>`}<span>${x.prod!=null&&x.prod<-1?'Pumping':'Output'}</span><em class="num">${x.nodata?'not published':x.prod==null?'—':x.prod<-1?mw(-x.prod):(x.real?'':'≈ ')+(UNITM==='pct'&&x.lf!=null?pct(x.lf)+' of capacity':mw(x.prod))}</em></div>`}
 function tipPlant(ev,p){tip(ev,`<b>${esc(plantName(p))}</b><span>${esc(PM[p.m][0])} · ${esc(p.com)}</span>${plantRows(p)}<span style="display:block;margin-top:5px;font-size:11px">${p.m==='nuclear'&&rxSite(p)?'Measured by RTE, reactor by reactor':isW(p)?(rxWind(p)?'Measured by RTE, farm by farm':"RTE does not publish this farm's output. The rotor follows the wind output measured in the region."):rxG(p)?'Measured by RTE, unit by unit':p.m==='nuclear'?"≈ estimated from the regional load factor (RTE)":'Output not published by RTE for this plant'}</span>`)}
 function tipCity(ev,c){tip(ev,`<b>${esc(c.n)}</b>≈ ${mw(cityEst(c))} <span>· ${nf.format(c.pop)} pop.</span>`)}
-function tipMetro(ev,m){const v=metroAt(m.code,times[cur]);tip(ev,`<b>${esc(m.n)}</b>${v?`${mw(v.v)} <span>measured at ${tH.format(v.t)}</span>`:'<span>No recent measurement</span>'}`)}
+function tipMetro(ev,m){const v=metroAt(m.code,times[cur]);tip(ev,`<b>${esc(m.n)}</b>${v?`${mw(v.v)} <span>RTE measurement · ${tDH(v.t)}</span>`:'<span>No recent measurement</span>'}`)}
 function card(html,p){pin=p;$('cardb').innerHTML=html;$('card').style.display='block';drawPin()}
 $('cardx').addEventListener('click',()=>{$('card').style.display='none';pin=null;drawPin()});
 function refreshCard(){if(!pin)return;if(pin.kind==='city')showCity(pin.o,false);else if(pin.kind==='plant')showPlant(pin.o);else if(pin.kind==='metro')showMetro(pin.o)}
 function showCity(c,zoomIt){const e=cityEst(c),r=regAt(c.r,times[cur]);
   const met=METROS.find(m=>m.ll&&Math.hypot(m.ll[0]-c.ll[0],m.ll[1]-c.ll[1])<0.12),mv=met?metroAt(met.code,times[cur]):null;
-  card(`<h4>${ic('city','color:var(--mute)')}${esc(c.n)}</h4><div class="sub">${nf.format(c.pop)} residents · ${esc(REG[c.r])}</div><b class="big num">≈ ${mw(e)}</b><div class="sub">estimated consumption at ${tH.format(times[cur])}</div><p>Current regional average: ${e&&c.pop?nf1.format(e*1e6/c.pop):'—'} W per resident. Industry and electric heating make the real value differ.</p>${mv?`<p>RTE measurement, ${esc(met.n)}: <span style="color:var(--ink)">${mw(mv.v)}</span> at ${tH.format(mv.t)}</p>`:''}`,{kind:'city',o:c,ll:c.ll,temp:c.pop<10000});
+  card(`<h4>${ic('city','color:var(--mute)')}${esc(c.n)}</h4><div class="sub">${nf.format(c.pop)} residents · ${esc(REG[c.r])}</div><b class="big num">≈ ${mw(e)}</b><div class="sub">estimated consumption at ${tH.format(times[cur])}</div><p>Current regional average: ${e&&c.pop?nf1.format(e*1e6/c.pop):'—'} W per resident. Industry and electric heating make the real value differ.</p>${mv?`<p>RTE measurement, ${esc(met.n)}: <span style="color:var(--ink)">${mw(mv.v)}</span> · ${tDH(mv.t)}</p>`:''}`,{kind:'city',o:c,ll:c.ll,temp:c.pop<10000});
   if(zoomIt)zoomTo(c.ll,c.pop>=200000?5:c.pop>=50000?8:12);
 }
 function showPlant(p){const x=plantInfo(p);
   card(`<h4><span class="mk" style="background:${PM[p.m][1]}"></span>${esc(plantName(p))}</h4><div class="sub">${esc(PM[p.m][0])} · ${esc(p.com)} · ${esc(REG[p.r])}</div>${plantRows(p)}${x.real?rxList(x.real,x.wind||x.gen?'Unit':'Reactor'):''}${x.gen&&x.real.cap<p.pmax*0.85?`<p>RTE tracks only part of this site: ${mw(x.real.cap)} of published units out of ${mw(p.pmax)} installed. The output of the other units is unknown.</p>`:''}${x.nodata&&!isW(p)?`<p>RTE only publishes output for units of 100 MW and above. No value is estimated for this plant.</p>`:''}${x.nodata&&isW(p)?`<p>RTE publishes farm-by-farm output only for operating offshore farms. For this farm, only the region's total wind output is measured${regWindLF(p)!=null?' (load factor '+pct(regWindLF(p))+')':''}: the rotor spins according to that value, with no figure specific to the farm.</p>`:''}${x.real||x.nodata?'':`<p>Values marked “≈” are estimates: the region's ${esc(PM[p.m][0].toLowerCase())} load factor${x.lf!=null?' ('+pct(x.lf)+')':''}, published by RTE, applied to the site. The real status of each ${x.lab.toLowerCase().replace(/s$/,'')} is not openly published (RTE API restricted to authenticated accounts).</p>`}`,{kind:'plant',o:p,ll:p.ll});
 }
 function showMetro(m){const v=metroAt(m.code,times[cur]),a=M.get(m.code)||[];
-  card(`<h4>${ic('city','color:var(--mute)')}${esc(m.n)}</h4><div class="sub">${nf.format(m.pop||0)} residents · RTE measurement</div><b class="big num">${v?mw(v.v):'—'}</b><div class="sub">${v?'consumption at '+tH.format(v.t)+(v.t<times[cur]?', latest published measurement':''):'no measurement'}</div>${a.length>1?`<p>Last hours: from ${mw(d3.min(a,x=>x.v))} to ${mw(d3.max(a,x=>x.v))}</p>`:''}`,{kind:'metro',o:m,ll:m.ll});
+  card(`<h4>${ic('city','color:var(--mute)')}${esc(m.n)}</h4><div class="sub">${nf.format(m.pop||0)} residents · RTE measurement</div><b class="big num">${v?mw(v.v):'—'}</b><div class="sub">${v?'measured consumption · '+tDH(v.t)+(v.t<times[cur]?', latest published measurement':''):'no measurement'}</div>${a.length>1?`<p>Last hours: from ${mw(d3.min(a,x=>x.v))} to ${mw(d3.max(a,x=>x.v))}</p>`:''}`,{kind:'metro',o:m,ll:m.ll});
 }
 function drawPin(){gC.selectAll('circle.pin').data(pin&&pin.temp?[pin]:[]).join('circle').attr('class','pin').attr('cx',p=>proj(p.ll)[0]).attr('cy',p=>proj(p.ll)[1]).attr('r',4/T.k)}
 function zoomTo(ll,k){const [x,y]=proj(ll);svg.transition().duration(700).call(zoom.transform,d3.zoomIdentity.translate(W0/2,H0/2).scale(k).translate(-x,-y))}
@@ -772,8 +773,8 @@ function regionOf(m){let best=null,bd=1e9;for(const c of CITIES){const d=Math.hy
 function metroList(list){
   const t=times[cur],rows=list.map(m=>[m,metroAt(m.code,t)]).filter(a=>a[1]).sort((a,b)=>b[1].v-a[1].v);
   if(!rows.length)return'';
-  return '<div class="sec"><h3>Metropolitan areas <small>measured consumption</small></h3><div class="lst">'
-    +rows.map(([m,v])=>`<button class="li" type="button" data-m="${m.code}"><span>${esc(m.n.replace(/^Métropole (du |de |d')?/,'').replace(/^Eurométropole de /,''))}</span><span class="m num">${tH.format(v.t)}</span><span class="num" style="min-width:4.6em;text-align:right">${mw(v.v)}</span></button>`).join('')+'</div></div>';
+  return '<div class="sec"><h3>Metropolitan areas <small>RTE measurement · published around 0:00 and 18:00</small></h3><div class="lst">'
+    +rows.map(([m,v])=>`<button class="li" type="button" data-m="${m.code}"><span>${esc(m.n.replace(/^Métropole (du |de |d')?/,'').replace(/^Eurométropole de /,''))}</span><span class="m num">${tDH(v.t)}</span><span class="num" style="min-width:4.6em;text-align:right">${mw(v.v)}</span></button>`).join('')+'</div></div>';
 }
 $('extra').addEventListener('click',e=>{
   const b=e.target.closest('[data-c]');if(b)return select(b.dataset.c);
