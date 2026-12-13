@@ -499,7 +499,8 @@ async function loadLive(){
     for(const x of nat){const r={};for(const k in x)r[k]=k==='date_heure'?x[k]:num(x[k]);nN.set(Date.parse(x.date_heure),r)}
     for(const x of met){const c=x.code_insee_epci;if(!nM.has(c))nM.set(c,[]);nM.get(c).push({t:Date.parse(x.date_heure),v:num(x.consommation),name:x.libelle_metropole})}
     for(const a of nM.values())a.sort((p,q)=>p.t-q.t);
-    const nt=[...nR.keys()].filter(t=>Object.keys(nR.get(t)).length>=Object.keys(REG).length).sort((a,b)=>a-b);
+    const tMx=Math.max(...nR.keys()),rSeen=new Set();for(const [t,o] of nR)if(t>tMx-3*3600e3)for(const c in o)rSeen.add(c);/* régions publiées sur les 3 dernières heures (ODRÉ omet parfois une région entière, ex. Normandie le 13/12) */
+    const nt=[...nR.keys()].filter(t=>Object.keys(nR.get(t)).length>=Math.max(1,rSeen.size)).sort((a,b)=>a-b);
     if(!nt.length)throw new Error('aucune donnée reçue');
     const prevT=times[cur];
     R=nR;N=nN;M=nM;times=nt;
