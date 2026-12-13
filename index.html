@@ -221,8 +221,8 @@ details a{color:inherit}
 <section class="mapw">
   <svg id="map" role="img" aria-label="Carte de la France : intensité carbone, échanges, centrales et villes"></svg>
   <div class="fl search"><svg class="ic" style="color:var(--dim)"><use href="#ic-search"/></svg><label for="q" style="position:absolute;left:-9999px">Chercher une commune</label><input id="q" type="search" placeholder="Chercher une commune" autocomplete="off"><div class="sr" id="sr"></div></div>
-  <div class="fl layers" role="group" aria-label="Couches"><button type="button" id="lflows" aria-pressed="true">Échanges</button><button type="button" id="lplants" aria-pressed="true" aria-expanded="false" aria-controls="pmenu">Centrales ▾</button><button type="button" id="lcities" aria-pressed="true">Villes</button><button type="button" id="lwx" aria-pressed="false" title="Météo : vent, puis soleil, puis masquée">Météo</button><button type="button" id="lnet" aria-pressed="false">Réseau</button><button type="button" id="lriv" aria-pressed="false">Fleuves</button></div>
-  <div class="fl menu" id="pmenu"></div>
+  <div class="fl layers" role="group" aria-label="Couches"><button type="button" id="lflows" aria-pressed="true">Échanges</button><button type="button" id="lplants" aria-pressed="true" aria-expanded="false" aria-controls="pmenu">Centrales ▾</button><button type="button" id="lcities" aria-pressed="true">Villes</button><button type="button" id="lwx" aria-pressed="false" title="Météo : vent, puis soleil, puis masquée">Météo</button><button type="button" id="lnet" aria-pressed="false" aria-expanded="false" aria-controls="nmenu">Réseau ▾</button><button type="button" id="lriv" aria-pressed="false">Fleuves</button></div>
+  <div class="fl menu" id="pmenu"></div><div class="fl menu" id="nmenu"></div>
   <div class="fl" id="card"><button class="x" type="button" id="cardx" aria-label="Fermer">×</button><div id="cardb"></div></div>
   <div class="fl leg"><label for="mode" style="position:absolute;left:-9999px">Couleur de la carte</label>
     <select id="mode"><option value="ci">Intensité carbone</option><option value="lowc">Part bas-carbone</option><option value="renew">Part renouvelable</option><option value="bal">Solde import / export</option><option value="conso">Consommation</option></select>
@@ -640,7 +640,7 @@ function buildMenu(){
   $('pmenu').innerHTML=PORDER.map(m=>`<label><input type="checkbox" data-m="${m}" ${SHOWN.has(m)?'checked':''}><span class="mk" style="background:${PM[m][1]}"></span>${PM[m][0]}<small>${PLANTS.length?cnt(m):''}</small></label>`).join('')
     +'<div class="mf"><button type="button" data-all="1">Tout</button><button type="button" data-all="0">Aucune</button></div>';
 }
-$('lplants').addEventListener('click',e=>{e.stopPropagation();const m=$('pmenu'),o=!m.classList.contains('open');m.classList.toggle('open',o);$('lplants').setAttribute('aria-expanded',o);if(o)buildMenu()});
+$('lplants').addEventListener('click',e=>{e.stopPropagation();$('nmenu').classList.remove('open');const m=$('pmenu'),o=!m.classList.contains('open');m.classList.toggle('open',o);$('lplants').setAttribute('aria-expanded',o);if(o)buildMenu()});
 $('pmenu').addEventListener('change',e=>{const m=e.target.dataset.m;if(!m)return;e.target.checked?SHOWN.add(m):SHOWN.delete(m);afterShown()});
 $('pmenu').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-all]');if(!b)return;SHOWN.clear();if(b.dataset.all==='1')PORDER.forEach(m=>SHOWN.add(m));buildMenu();afterShown()});
 document.addEventListener('click',e=>{if(!e.target.closest('#pmenu'))$('pmenu').classList.remove('open')});
@@ -737,15 +737,16 @@ function wxCard(p){if(!(isW(p)||p.m==='solar'))return'';const c=WXP[p.ll.join(',
   return isW(p)?`<p>Météo sur place : vent à 100 m ${nf.format(c.h.wind_speed_100m[h])} km/h, venant du ${card8(c.h.wind_direction_100m[h])}${src}</p>`:`<p>Météo sur place : ensoleillement ${nf.format(c.h.shortwave_radiation[h])} W/m², nébulosité ${nf.format(c.h.cloud_cover[h])} %${src}</p>`}
 /* calques réseau (OSM) et fleuves */
 const DATA=RX_URL.replace(/reacteurs\.json$/,'');let NET=null,RIV=null;
-const onL=id=>$(id).getAttribute('aria-pressed')==='true';
+const onL=id=>$(id).getAttribute('aria-pressed')==='true';const NSHOW=new Set();
+const NOPT=[['400','Lignes 400 kV','#ff5a6e'],['225','Lignes 225 kV','#ffb340'],['postes','Postes RTE','#fff']];
 const lineGeo=a=>({type:'MultiLineString',coordinates:a.map(f=>{const c=[];for(let i=0;i<f.length;i+=2)c.push([f[i],f[i+1]]);return c})});
-function netLeg(){const L=$('netleg');if(!L)return;const it=[];if(onL('lnet'))it.push(['#ff5a6e','400 kV'],['#ffb340','225 kV']);if(onL('lriv'))it.push(['#3d9cff','Fleuves']);
+function netLeg(){const L=$('netleg');if(!L)return;const it=[];if(onL('lnet')){if(NSHOW.has('400'))it.push(['#ff5a6e','400 kV']);if(NSHOW.has('225'))it.push(['#ffb340','225 kV']);if(NSHOW.has('postes'))it.push(['#fff','Postes'])}if(onL('lriv'))it.push(['#3d9cff','Fleuves']);
   L.innerHTML=it.length?'<div class="chips" style="margin-top:6px">'+it.map(([c,t])=>`<span><i style="background:${c};width:14px;height:2px;border-radius:1px"></i>${t}</span>`).join('')+'</div>':''}
 function drawNet(){const show=onL('lnet')&&NET&&NET!=='…';gN.style('display',show?null:'none');if(!show)return;
   if(gN.select('path').empty()){NET.g4=lineGeo(NET.l400);NET.g2=lineGeo(NET.l225);
     gN.append('path').attr('class','n225').on('mousemove',ev=>tip(ev,'<b>Ligne 225 kV</b><span>Tracé © contributeurs OpenStreetMap</span>')).on('mouseleave',hideTip);
     gN.append('path').attr('class','n400').on('mousemove',ev=>tip(ev,'<b>Ligne 400 kV</b><span>Tracé © contributeurs OpenStreetMap</span>')).on('mouseleave',hideTip);gN.append('g').attr('class','np')}
-  gN.select('path.n225').attr('d',path(NET.g2));gN.select('path.n400').attr('d',path(NET.g4));
+  gN.select('path.n225').attr('d',path(NET.g2)).style('display',NSHOW.has('225')?null:'none');gN.select('path.n400').attr('d',path(NET.g4)).style('display',NSHOW.has('400')?null:'none');gN.select('g.np').style('display',NSHOW.has('postes')?null:'none');
   gN.select('g.np').selectAll('circle').data(NET.postes).join('circle').attr('cx',p=>proj(p)[0]).attr('cy',p=>proj(p)[1])
     .on('mousemove',(ev,p)=>tip(ev,`<b>${esc(p[3]||'Poste')}</b>Poste ${p[2]} kV<br><span>© contributeurs OpenStreetMap</span>`)).on('mouseleave',hideTip);
   rescale()}
@@ -754,7 +755,13 @@ function drawRiv(){const show=onL('lriv')&&RIV&&RIV!=='…';gV.style('display',s
 async function toggleL(id){const b=$(id),o=!onL(id);b.setAttribute('aria-pressed',o?'true':'false');netLeg();
   if(id==='lnet'){if(o&&!NET){NET='…';try{NET=await getJSON(DATA+'reseau.json')}catch(e){NET=null;b.setAttribute('aria-pressed','false');netLeg();showErr('Réseau haute tension non chargé ('+e.message+').')}}drawNet()}
   else{if(o&&!RIV){RIV='…';try{RIV=await getJSON(DATA+'fleuves.json')}catch(e){RIV=null;b.setAttribute('aria-pressed','false');netLeg()}}drawRiv()}}
-$('lnet').addEventListener('click',()=>toggleL('lnet'));$('lriv').addEventListener('click',()=>toggleL('lriv'));
+function buildNMenu(){$('nmenu').innerHTML=NOPT.map(([k,t,c])=>`<label><input type="checkbox" data-n="${k}" ${NSHOW.has(k)?'checked':''}><span class="mk" style="background:${c}${k==='postes'?';border-radius:50%;border:1.5px solid #ff5a6e;width:9px;height:9px':';height:3px;border-radius:1px'}"></span>${t}</label>`).join('')+'<div class="mf"><button type="button" data-nall="1">Tout</button><button type="button" data-nall="0">Aucun</button></div>'}
+function placeNMenu(){const m=$('nmenu'),b=$('lnet').getBoundingClientRect(),w=m.parentElement.getBoundingClientRect();m.style.top=(b.bottom-w.top+6)+'px';m.style.left=Math.max(10,Math.min(b.left-w.left,w.width-m.offsetWidth-10))+'px';m.style.right='auto'}
+async function netSel(){const on=NSHOW.size>0;if(on!==onL('lnet'))await toggleL('lnet');else{netLeg();drawNet()}}
+$('lnet').addEventListener('click',e=>{e.stopPropagation();const m=$('nmenu'),o=!m.classList.contains('open');$('pmenu').classList.remove('open');m.classList.toggle('open',o);$('lnet').setAttribute('aria-expanded',o);if(o){if(!NSHOW.size){NSHOW.add('400');NSHOW.add('225');NSHOW.add('postes');netSel()}buildNMenu();placeNMenu()}});
+$('nmenu').addEventListener('change',e=>{const k=e.target.dataset.n;if(!k)return;e.target.checked?NSHOW.add(k):NSHOW.delete(k);netSel()});
+$('nmenu').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-nall]');if(!b)return;NSHOW.clear();if(b.dataset.nall==='1')NOPT.forEach(o=>NSHOW.add(o[0]));buildNMenu();netSel()});
+document.addEventListener('click',e=>{if(!e.target.closest('#nmenu')){$('nmenu').classList.remove('open');$('lnet').setAttribute('aria-expanded','false')}});$('lriv').addEventListener('click',()=>toggleL('lriv'));
 function plantName(p){return p.name||PM[p.m][0]+' · '+p.com}
 const UNIT={"nuclear": "Tranches", "hydro": "Groupes", "hydro storage": "Groupes", "wind": "Éoliennes", "offshore": "Éoliennes", "solar": "Installations", "biomass": "Groupes", "gas": "Groupes", "coal": "Groupes", "oil": "Groupes", "battery storage": "Unités"};
 function plantInfo(p){const x=p.m==='nuclear'?rxSite(p):null;if(x)return{lf:x.cap?x.mw/x.cap:null,u:x.n,lab:UNIT[p.m],run:x.run,prod:x.mw,real:x};
