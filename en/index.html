@@ -414,6 +414,7 @@ function atomPat(p){const x=rxSite(p);if(x)return x.u.map(u=>u.on?'1':u.st==='ma
 
 /* ---------- Calculs ---------- */
 function prod(r,keys){let s=0;for(const k of keys){const v=r[k];if(v>0)s+=v}return s}
+function tNat(){const t=times[cur];if(sel||cur!==times.length-1)return t;let b=t;for(const k of N.keys())if(k>b)b=k;return b}
 function natAt(t){if(N.has(t))return N.get(t);let best=null;for(const [k,v] of N)if(k<=t&&(!best||k>best[0]))best=[k,v];return best?best[1]:null}
 function thermEF(t){const n=natAt(t);if(!n)return 490;const g=Math.max(0,n.gaz||0),f=Math.max(0,n.fioul||0),c=Math.max(0,n.charbon||0);return g+f+c?(g*490+f*650+c*820)/(g+f+c):490}
 function emis(r,keys,efT){let e=0;for(const k of keys){const v=r[k];if(v>0)e+=v*(k==='thermique'?efT:F[k][3])}return e}
@@ -490,7 +491,7 @@ async function loadLive(){
     for(const x of nat){const r={};for(const k in x)r[k]=k==='date_heure'?x[k]:num(x[k]);nN.set(Date.parse(x.date_heure),r)}
     for(const x of met){const c=x.code_insee_epci;if(!nM.has(c))nM.set(c,[]);nM.get(c).push({t:Date.parse(x.date_heure),v:num(x.consommation),name:x.libelle_metropole})}
     for(const a of nM.values())a.sort((p,q)=>p.t-q.t);
-    const nt=[...nR.keys()].filter(t=>Object.keys(nR.get(t)).length>=10).sort((a,b)=>a-b);
+    const nt=[...nR.keys()].filter(t=>Object.keys(nR.get(t)).length>=Object.keys(REG).length).sort((a,b)=>a-b);
     if(!nt.length)throw new Error('no data received');
     const prevT=times[cur];
     R=nR;N=nN;M=nM;times=nt;
@@ -886,9 +887,9 @@ function render(){
   $('tlabel').textContent=tH.format(t);
   $('golive').setAttribute('aria-pressed',cur===times.length-1?'true':'false');
   drawMap();rescale();refreshCard();
-  const nat=!sel,r=nat?natAt(t):(R.get(t)||{})[sel],s=stats(r,nat,t);
+  const nat=!sel,tF=nat?tNat():t,r=nat?natAt(tF):(R.get(t)||{})[sel],s=stats(r,nat,tF);
   $('pname').textContent=nat?'France':REG[sel];
-  $('ptime').textContent=r?tD.format(t)+', '+tH.format(Date.parse(r.date_heure))+(cur===times.length-1?' · latest reading':''):'No data at this time';
+  $('ptime').textContent=r?tD.format(tF)+', '+tH.format(Date.parse(r.date_heure))+(cur===times.length-1?' · latest reading':'')+(tF>t?' national (regional map: '+tH.format(t)+')':''):'No data at this time';
   if(!s){$('gauges').innerHTML='';$('stats').innerHTML='';$('mix').innerHTML='';$('extra').innerHTML='';drawCharts();return}
   $('gauges').innerHTML=gauge(0,nat&&r.taux_co2!=null?`Carbon intensity<br>RTE live ${nf.format(r.taux_co2)} g`:'Carbon intensity<br>estimated',co2(s.ci||0),nf.format(s.ci),true)
     +gauge(s.lowc,'Low-carbon','#2AA364',pct(s.lowc))+gauge(s.ren,'Renewable','#69D6F8',pct(s.ren));
@@ -936,7 +937,8 @@ $('extra').addEventListener('click',e=>{
 /* ---------- Graphiques ---------- */
 function rowsFor(){
   const nat=!sel,keys=nat?FN:FR;
-  const rows=times.map(t=>{const r=nat?natAt(t):(R.get(t)||{})[sel];if(!r)return null;const o={t,c:r.consommation,ci:stats(r,nat,t).ci};for(const k of keys)o[k]=Math.max(0,r[k]||0);return o}).filter(Boolean);
+  const TT=nat?times.concat([...N.keys()].filter(k=>k>times[times.length-1]).sort((a,b)=>a-b)):times;
+  const rows=TT.map(t=>{const r=nat?natAt(t):(R.get(t)||{})[sel];if(!r)return null;const o={t,c:r.consommation,ci:stats(r,nat,t).ci};for(const k of keys)o[k]=Math.max(0,r[k]||0);return o}).filter(Boolean);
   return {rows,keys:keys.filter(k=>rows.some(o=>o[k]>0))};
 }
 function axes(g,x,y,w,h,m,fmt){
@@ -962,7 +964,7 @@ function drawCharts(){
     d3.range(0,1.01,.1).forEach(f=>gr.append('stop').attr('offset',f).attr('stop-color',co2(f*y.domain()[1])));
     g.append('path').datum(rows).attr('fill',`url(#${id})`).attr('fill-opacity',.18).attr('d',d3.area().x(d=>x(d.t)).y0(y(0)).y1(d=>y(d.ci||0)));
     g.append('path').datum(rows).attr('fill','none').attr('stroke',`url(#${id})`).attr('stroke-width',2).attr('d',d3.line().x(d=>x(d.t)).y(d=>y(d.ci||0)));
-    g.append('line').attr('x1',x(times[cur])).attr('x2',x(times[cur])).attr('y1',m.t).attr('y2',h-m.b).attr('stroke','var(--ink)').attr('stroke-opacity',.6);
+    g.append('line').attr('x1',x(tNat())).attr('x2',x(tNat())).attr('y1',m.t).attr('y2',h-m.b).attr('stroke','var(--ink)').attr('stroke-opacity',.6);
     hover(g,x,rows,m,w,h,o=>`<b>${tH.format(o.t)}</b>${nf.format(o.ci)} gCO₂eq/kWh`);}}
   // mix
   {const el=$('chart'),w=el.clientWidth||360,h=170,m={l:34,r:4,t:6,b:20},g=d3.select(el);g.attr('viewBox',`0 0 ${w} ${h}`).selectAll('*').remove();
@@ -974,7 +976,7 @@ function drawCharts(){
     axes(g,x,y,w,h,m,P?(v=>nf.format(v*100)+'%'):(v=>v>=1000?nf.format(v/1000)+'G':nf.format(v)));
     g.append('g').selectAll('path').data(st).join('path').attr('fill',d=>F[d.key][1]).attr('fill-opacity',.85).attr('d',d3.area().x(d=>x(d.data.t)).y0(d=>y(d[0])).y1(d=>y(d[1])));
     if(!P)g.append('path').datum(rows.filter(d=>d.c!=null)).attr('fill','none').attr('stroke','var(--ink)').attr('stroke-width',1.5).attr('d',d3.line().x(d=>x(d.t)).y(d=>y(d.c)));
-    g.append('line').attr('x1',x(times[cur])).attr('x2',x(times[cur])).attr('y1',m.t).attr('y2',h-m.b).attr('stroke','var(--ink)').attr('stroke-opacity',.6);
+    g.append('line').attr('x1',x(tNat())).attr('x2',x(tNat())).attr('y1',m.t).attr('y2',h-m.b).attr('stroke','var(--ink)').attr('stroke-opacity',.6);
     hover(g,x,rows,m,w,h,o=>`<b>${tH.format(o.t)}</b>`+keys.slice().reverse().filter(k=>o[k]>0).map(k=>{const tot=keys.reduce((a,q)=>a+(o[q]||0),0);return `<span style="color:${F[k][1]}">●</span> ${F[k][0]} ${P?pct(tot?o[k]/tot:0):mw(o[k])}`}).join('<br>')+(P?'':`<br><span>Consumption ${mw(o.c)}</span>`));}}
 }
 const chRO=new ResizeObserver(()=>{if(times.length)drawCharts()});chRO.observe($('chart'));
