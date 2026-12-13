@@ -593,7 +593,7 @@ function rescale(){
   gP.selectAll('g.pl').style('display',d=>SHOWN.has(d.m)&&((d.m==='solar'||d.m==='wind')?d.pmax>=smallMin:true)?null:'none');
   const nk=d=>d.m==='nuclear'?1.25*Math.min(gk,2.6):Math.min(gk,1.6);
   gP.selectAll('circle.rg2').attr('r',d=>rP(d.pmax)*nk(d)/k);
-  gP.selectAll('text.sp').attr('font-size',10.5/k).attr('stroke-width',2.2/k).attr('y',d=>(rP(d.pmax)*nk(d)+12)/k);
+  gP.selectAll('text.sp').style('display',function(){return this.classList.contains('off')&&k<2.5?'none':null}).attr('font-size',10.5/k).attr('stroke-width',2.2/k).attr('y',d=>(rP(d.pmax)*nk(d)+12)/k);
   gP.selectAll('text.rc').style('display',k>=1.8?null:'none').attr('font-size',10/k).attr('stroke-width',2.5/k).attr('y',d=>(rP(d.pmax)*nk(d)+11)/k);
   gP.selectAll('use').each(function(d){const r=rP(d.pmax)*nk(d),s=r*(d.m==='nuclear'?2.7:isW(d)?1.6:1.15);d3.select(this).attr('width',s/k).attr('height',s/k).attr('x',-s/2/k).attr('y',-s/2/k)});
   const lf=Math.max(0,Math.min(1,(2.8-k)/1.2));
@@ -688,7 +688,7 @@ function drawMap(){
   lab.select('text.v').text(d=>valueText(stats(g[d.properties.code],false,t)));
   gP.selectAll('g.pl').each(function(d){d.lf=plantLF(d);let idle=d.lf!=null&&d.lf<0.03;if(d.m==='nuclear'){const pat=atomPat(d);idle=!pat.includes('1');d3.select(this).select('use').attr('href','#'+nucId(pat));d3.select(this).select('text.rc').text(pat.split('').filter(c=>c==='1').length+'/'+pat.length)}
     if(!isW(d)&&d.m!=='nuclear'){const g=rxG(d);idle=!!g&&Math.abs(g.mw)<=1}
-    if(d.m==='hydro storage'){const s=stepState(d);d3.select(this).classed('pump',s.k==='pump').classed('turb',s.k==='turb').select('text.sp').text(s.lab).attr('class','sp '+s.k)}
+    if(d.m==='hydro storage'){const s=stepState(d);d3.select(this).classed('pump',s.k==='pump').classed('turb',s.k==='turb').select('text.sp').text(s.lab).attr('class','sp '+s.k).style('display',s.k==='off'&&T.k<2.5?'none':null)}
     if(isW(d)){const sp=wtSpeed(d);idle=sp===0;d3.select(this).select('use').attr('href','#'+wtId(sp))}d3.select(this).classed('idle',idle)});
   drawSel();legend();plantLegend();drawFlows();drawWx();
 }
@@ -840,7 +840,7 @@ function render(){
   $('gauges').innerHTML=gauge(0,nat&&r.taux_co2!=null?`Intensité carbone<br>RTE direct ${nf.format(r.taux_co2)} g`:'Intensité carbone<br>estimée',co2(s.ci||0),nf.format(s.ci),true)
     +gauge(s.lowc,'Bas-carbone','#2AA364',pct(s.lowc))+gauge(s.ren,'Renouvelable','#69D6F8',pct(s.ren));
   const stk=Math.max(0,-(+r.pompage||0))+Math.max(0,-(+r.stockage_batterie||0));
-  $('stats').innerHTML=`<div><span>Consommation</span><b class="num">${mw(s.c)}</b>${stk>=1?`<small class="stk">+ ${mw(stk)} ${+r.pompage<0?'pompage':'stockage'}</small>`:''}</div><div><span>Production</span><b class="num">${mw(s.p)}</b></div><div><span>${s.b>0?'Importe':'Exporte'}</span><b class="num" style="color:${s.b>0?'#e0894f':'#6aa9ff'}">${mw(Math.abs(s.b))}</b></div>`+`<p class="stkn">Bilan RTE : consommation ${mw(s.c)}${-(+r.pompage||0)>=1?' + pompage STEP '+mw(-r.pompage):''}${-(+r.stockage_batterie||0)>=1?' + charge batteries '+mw(-r.stockage_batterie):''} − production ${mw(s.p)} = ${s.b>0?'import':'export'} ${mw(Math.abs(s.b))}${stk>=1?'. La consommation RTE n\'inclut pas l\'électricité stockée.':''}</p>`;
+  $('stats').innerHTML=`<div><span>Consommation</span><b class="num">${mw(s.c)}</b>${stk>=1?`<small class="stk">+ ${mw(stk)} ${+r.pompage<0&&-(+r.stockage_batterie||0)<1?'pompage':'stockage'}</small>`:''}</div><div><span>Production</span><b class="num">${mw(s.p)}</b></div><div><span>${s.b>0?'Importe':'Exporte'}</span><b class="num" style="color:${s.b>0?'#e0894f':'#6aa9ff'}">${mw(Math.abs(s.b))}</b></div>`+`<p class="stkn">Bilan RTE : consommation ${mw(s.c)}${-(+r.pompage||0)>=1?' + pompage STEP '+mw(-r.pompage):''}${-(+r.stockage_batterie||0)>=1?' + charge batteries '+mw(-r.stockage_batterie):''} − production ${mw(s.p)} = ${s.b>0?'import':'export'} ${mw(Math.abs(s.b))}${stk>=1?'. La consommation RTE n\'inclut pas l\'électricité stockée.':''}</p>`;
   $('mixsum').textContent=UNITM==='pct'?'100 % = '+mw(s.p):mw(s.p);
   $('mix').innerHTML=s.keys.filter(k=>(r[k]||0)>0||!['destockage_batterie','charbon','fioul'].includes(k)).map(k=>{const v=Math.max(0,r[k]||0),p=s.p?v/s.p:0;
     return `<div class="mr"><span>${ic(F[k][2],'color:'+F[k][1])}${F[k][0]}</span><span class="bar"><i style="width:${(p*100).toFixed(1)}%;background:${F[k][1]}"></i></span><span class="v num">${UNITM==='pct'?pct(p):mw(v)}</span><span class="p num">${UNITM==='pct'?mw(v):pct(p)}</span></div>`}).join('')
