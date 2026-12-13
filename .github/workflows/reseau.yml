@@ -1,0 +1,30 @@
+name: Réseau haute tension (OpenStreetMap)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 1 * *'
+permissions:
+  contents: write
+concurrency:
+  group: relais
+  cancel-in-progress: false
+jobs:
+  reseau:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Télécharger et simplifier le réseau 400/225 kV
+        run: python scripts/reseau_osm.py data/reseau.json && ls -la data/reseau.json
+      - name: Enregistrer
+        run: |
+          git config user.name "relais-rte"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/reseau.json
+          git diff --cached --quiet || (git commit -m "Réseau haute tension $(date -u +%Y-%m-%d)" && git pull --rebase && git push)
+      - name: Republier le site
+        run: gh workflow run relais.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
