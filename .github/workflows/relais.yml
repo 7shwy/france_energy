@@ -1,7 +1,7 @@
 name: Relais RTE et publication
 on:
   schedule:
-    - cron: '7 * * * *'
+    - cron: '17,47 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
