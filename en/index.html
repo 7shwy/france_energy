@@ -48,6 +48,7 @@ h1,h2,h3{margin:0;font-weight:500;line-height:1.15}
 <symbol id="ic-wind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11.5 11.2 22h1.6z" fill="currentColor"/><path d="M12 10.5c.9-2.6.9-5.4 0-8.3-.9 2.9-.9 5.7 0 8.3zM12.9 11.9c2.7.5 5.4 1.9 7.4 4.2-3-.6-5.4-1.8-7.4-4.2zM11.1 11.9c-2 2.4-4.4 3.6-7.4 4.2 2-2.3 4.7-3.7 7.4-4.2z" fill="currentColor" stroke-width=".8"/><circle cx="12" cy="11.3" r="1.2" fill="currentColor" stroke="none"/></symbol>
 <symbol id="ic-solar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
 <symbol id="ic-biomass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 19C5 11 10 5 20 4c0 10-5.5 15.5-15 15z"/><path d="M5 19l8-8"/></symbol>
+<symbol id="ic-geo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20h18M6 20l3-7h6l3 7"/><path d="M10 9c0-2 2-2 2-4M14 9c0-2 2-2 2-4M12 10V8"/></symbol><symbol id="ic-other" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 3 6 13h5l-1 8 7-10h-5z"/></symbol>
 <symbol id="ic-gas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5c1 3.6 5 5.6 5 10.5a5 5 0 0 1-10 0c0-2.6 1.4-4.2 2.4-5.2.3 1.7 1 2.6 2 3.1.6-3.2-.4-5.6.6-8.4z"/></symbol>
 <symbol id="ic-oil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 9h12M6 15h12"/></symbol>
 <symbol id="ic-coal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2.5 19l3.5-7 4 1.5 3-6 4.5 2.5 4 9z"/></symbol>
@@ -139,7 +140,7 @@ details a{color:inherit}
   <div class="sec"><h3>Generation and consumption <span style="display:flex;gap:8px;align-items:center"><small id="chunit">24 h · MW</small><span class="seg" role="group" aria-label="Unit"><button type="button" data-u="mw" aria-pressed="true">MW</button><button type="button" data-u="pct" aria-pressed="false">%</button></span></span></h3><svg class="chart" id="chart" height="170"></svg><div class="cleg" id="clegend"></div></div>
   <div id="extra"></div>
   <div class="sec"><details><summary>Method and sources</summary>
-  <p><b style="color:var(--ink);font-weight:500">Live data</b>, loaded by your browser: RTE éCO2mix real-time data (national, regional, metropolitan areas) via <a href="https://odre.opendatasoft.com/" target="_blank" rel="noopener">ODRÉ</a>; national register of generation sites (sites ≥ 30 MW); towns via <a href="https://geo.api.gouv.fr/" target="_blank" rel="noopener">API Géo</a>. 15-minute steps, published with a 1 to 6 hour delay.</p>
+  <p><b style="color:var(--ink);font-weight:500">Live data</b>, loaded by your browser: RTE éCO2mix real-time data (national, regional, metropolitan areas) via <a href="https://odre.opendatasoft.com/" target="_blank" rel="noopener">ODRÉ</a>; national register of generation sites (all sites ≥ 1 MW, smaller ones appear as you zoom in; below 1 MW, totals per region); towns via <a href="https://geo.api.gouv.fr/" target="_blank" rel="noopener">API Géo</a>. 15-minute steps, published with a 1 to 6 hour delay.</p>
   <p><b style="color:var(--ink);font-weight:500">Measured by RTE</b>: generation mix and consumption, net balance of each region, exchanges with each country, consumption of the 20 metropolitan areas.</p>
   <p><b style="color:var(--ink);font-weight:500">Estimated here</b>: regional carbon intensity (electricityMaps life-cycle factors: nuclear 12, wind 11, hydro 24, solar 45, bioenergy 230, gas 490, oil 650, coal 820 g; imports at the French intensity); transfers between regions (regional balances routed along the shortest path); town consumption (regional consumption × population share). Nothing is estimated plant by plant: the output shown for a plant is always the one measured by RTE (units of 100 MW and above: hydro, gas, coal, oil, biomass, storage), otherwise “not published”. For onshore wind farms, the rotor follows the measured regional wind load factor.</p>
   <p><b style="color:var(--ink);font-weight:500">Nuclear reactors</b>: measured hourly output of each of the 57 reactors, published by RTE (“Actual generation per unit”). A reactor counts as running above 50 MW net. A stopped reactor is shown as “maintenance” when EDF has declared an ongoing planned outage for it (REMIT unavailability, EDF open data), otherwise “offline”. The 5 operating offshore wind farms (Saint-Brieuc, Yeu-Noirmoutier, Dieppe-Le Tréport, Saint-Nazaire, Fécamp) are also measured one by one in this file. The badge on the violet trefoil gives the number of reactors generating. Technology: design series of each pressurised water reactor (CP0, CP1, CP2: 900 MW; P4, P'4: 1300 MW; N4: 1450 MW; EPR: 1650 MW, Flamanville 3). No EPR2 is in service yet. If the hourly relay is late, the card shows the latest hour published by RTE, with its date.</p>
@@ -176,6 +177,7 @@ details a{color:inherit}
 @keyframes pumpd{to{stroke-dashoffset:-10}}
 .wtr{transform-box:fill-box;transform-origin:center;animation:wtspin 3s linear infinite;will-change:transform}@keyframes wtspin{to{transform:rotate(360deg)}}#map.moving .wtr{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#map .pl.pump .rg2{animation:none}}
+#pmenu .pmn{font-size:11px;color:var(--dim);padding:6px 4px 2px;max-width:210px;line-height:1.35}
 #map .sp{text-anchor:middle;font-weight:600;paint-order:stroke;stroke:#0b0c0e;stroke-linejoin:round;pointer-events:none;letter-spacing:.01em}
 #map .sp.pump{fill:#46d3ff}#map .sp.turb{fill:#a9d3ff}#map .sp.off{fill:#8b9097}
 .sps{margin:4px 0 2px;font-weight:600;font-size:12px}.sps.pump{color:#46d3ff}.sps.turb{color:#a9d3ff}.sps.off{color:#8b9097}
@@ -307,7 +309,7 @@ const API='https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/';
 const REG={'11':'Île-de-France','24':'Centre-Val de Loire','27':'Bourgogne-Franche-Comté','28':'Normandy','32':'Hauts-de-France','44':'Grand Est','52':'Pays de la Loire','53':'Brittany','75':'Nouvelle-Aquitaine','76':'Occitanie','84':'Auvergne-Rhône-Alpes','93':'Provence-Alpes-Côte d\'Azur'};
 const SHORT={'11':'Île-de-France','24':'Centre-VdL','27':'Bourgogne-FC','28':'Normandy','32':'Hauts-de-France','44':'Grand Est','52':'Pays de la Loire','53':'Brittany','75':'Nouvelle-Aquitaine','76':'Occitanie','84':'Auvergne-RA','93':'PACA'};
 const F={nucleaire:['Nuclear','#9D71F7','nuclear',12],hydraulique:['Hydro','#1878EA','hydro',24],eolien:['Wind','#69D6F8','wind',11],solaire:['Solar','#FFC700','solar',45],bioenergies:['Bioenergy','#008043','biomass',230],thermique:['Fossil thermal','#AAA189','gas',490],gaz:['Gas','#AAA189','gas',490],fioul:['Oil','#584745','oil',650],charbon:['Coal','#ac8c35','coal',820],destockage_batterie:['Batteries','#1DA484','battery',0]};
-const PM={nuclear:['Nuclear','#9D71F7','nuclear','nucleaire'],hydro:['Hydro','#1878EA','hydro','hydraulique'],'hydro storage':['Pumped storage','#2B3CD8','storage','hydraulique'],wind:['Wind','#69D6F8','wind','eolien'],solar:['Solar','#FFC700','solar','solaire'],biomass:['Bioenergy','#008043','biomass','bioenergies'],gas:['Gas','#AAA189','gas','thermique'],oil:['Oil','#584745','oil','thermique'],coal:['Coal','#ac8c35','coal','thermique'],'battery storage':['Batteries','#1DA484','battery',null],offshore:['Offshore wind','#69D6F8','wind','eolien']};
+const PM={nuclear:['Nuclear','#9D71F7','nuclear','nucleaire'],hydro:['Hydro','#1878EA','hydro','hydraulique'],'hydro storage':['Pumped storage','#2B3CD8','storage','hydraulique'],wind:['Wind','#69D6F8','wind','eolien'],solar:['Solar','#FFC700','solar','solaire'],biomass:['Bioenergy','#008043','biomass','bioenergies'],gas:['Gas','#AAA189','gas','thermique'],oil:['Oil','#584745','oil','thermique'],coal:['Coal','#ac8c35','coal','thermique'],'battery storage':['Batteries','#1DA484','battery',null],offshore:['Offshore wind','#69D6F8','wind','eolien'],geothermal:['Geothermal','#E0604A','geo',null],other:['Other','#9AA0A6','other',null]};
 const FR=['nucleaire','hydraulique','eolien','solaire','bioenergies','thermique','destockage_batterie'];
 const FN=['nucleaire','hydraulique','eolien','solaire','bioenergies','gaz','fioul','charbon','destockage_batterie'];
 const LOWC=['nucleaire','hydraulique','eolien','solaire','bioenergies'],REN=['hydraulique','eolien','solaire','bioenergies'];
@@ -524,28 +526,31 @@ async function loadStatic(){
     COMS=com.filter(c=>REG[c.codeRegion]&&c.centre).map(c=>({n:c.nom,code:c.code,pop:c.population||0,r:c.codeRegion,ll:c.centre.coordinates,s:normS(c.nom)}));
     POP={};for(const c of COMS)POP[c.r]=(POP[c.r]||0)+c.pop;
     CITIES=COMS.filter(c=>c.pop>=10000).sort((a,b)=>b.pop-a.pop);
-    const W=new Map(COMS.map(c=>[c.code,c]));
+    const W=new Map(com.filter(c=>(REG[c.codeRegion]||c.codeRegion==='94')&&c.centre).map(c=>[c.code,{n:c.nom,code:c.code,ll:c.centre.coordinates}]));
     let rows=[];
-    const RW='datederaccordement is null and (puismaxinstallee>=30000 or (filiere="Solaire" and puismaxinstallee>=5000) or technologie like "En mer*" or (filiere="Eolien" and puismaxinstallee>=10000))';
+    const RW='datederaccordement is null and (puismaxinstallee>=1000 or technologie like "En mer*")';
     const RS='nominstallation,codeinseecommune,commune,coderegion,filiere,technologie,combustible,puismaxinstallee,nbgroupes';
-    const RB=API+'registre-national-installation-production-stockage-electricite-agrege/';
+    const RB=API+'registre-national-installation-production-stockage-electricite-agrege/';loadSmall(RB);
     try{rows=await getJSON(RB+'exports/json?select='+RS+'&where='+encodeURIComponent(RW));if(!Array.isArray(rows))throw 0}
-    catch(e){rows=[];for(let off=0;off<2000;off+=100){const d=await getJSON(RB+'records?limit=100&offset='+off+'&select='+RS+'&where='+encodeURIComponent(RW));rows=rows.concat(d.results);if(d.results.length<100)break}}
+    catch(e){rows=[];for(let off=0;off<9900;off+=100){const d=await getJSON(RB+'records?limit=100&offset='+off+'&select='+RS+'&where='+encodeURIComponent(RW));rows=rows.concat(d.results);if(d.results.length<100)break}}
     const pm=r=>{const f=r.filiere||'',t=r.technologie||'',c=r.combustible||'';
-      if(f==='Nucléaire')return'nuclear';if(f==='Hydraulique')return t==='Pompage turbinage'?'hydro storage':'hydro';if(f==='Energies Marines')return'hydro';
+      if(f==='Nucléaire')return'nuclear';if(f==='Hydraulique')return t==='Pompage turbinage'?'hydro storage':'hydro';if(f==='Energies Marines')return'hydro';if(f==='Géothermie')return'geothermal';if(f==='Autre')return'other';
       if(f==='Eolien')return /^En mer/.test(t)?'offshore':'wind';if(f==='Solaire')return'solar';if(f==='Bioénergies')return'biomass';if(f.startsWith('Stockage'))return'battery storage';
       if(c==='Charbon')return'coal';if(c==='Fioul')return'oil';return'gas'};
     const nm=s=>{if(!s||/confidentiel/i.test(s))return null;let m=s.match(/DE L[AE]S? ((CENTRALE|FERME|STOCKAGE).*)$/i)||s.match(/-((CENTRALE|FERME).*)$/i)||s.match(/(STOCKAGE.*)$/i);let x=m?m[1]:s;x=x.replace(/-\d+$/,'').replace(/\s*\(.*$/,'').replace(/^(CENTRALE THERMIQUE|CENTRALE NUCLEAIRE|CENTRALE HYDRAULIQUE|FERME EOLIENNE|CENTRALE SOLAIRE PHOTOVOLTAIQUE)\s+(DE |DES |D')?/i,'');return title(x.trim())};
     const OFF=[[/FALAISES|FECAMP/i,[0.2,49.9],'Fécamp'],[/VENT-DES-ILES/i,[-2.45,46.89],'Yeu-Noirmoutier'],[/BRIEUC/i,[-2.55,48.86],'Baie de Saint-Brieuc'],[/DIEPPE|TREPORT/i,[1.24,50.09],'Dieppe-Le Tréport'],[/GUERANDE/i,[-2.56,47.15],'Saint-Nazaire'],[/GRUISSAN/i,[3.24,43.03],'EolMed (Gruissan)'],[/LEUCATE/i,[3.22,42.88],'Golfe du Lion (Leucate)'],[/FARAMAN/i,[4.73,43.3],'Provence Grand Large'],[/OPEN C|CROISIC/i,[-2.77,47.24],'SEM-REV test site'],[/COURSEULLES|CALVADOS/i,[-0.53,49.45],'Calvados (Courseulles)']];
     const g=new Map();
-    for(const r of rows){if(!REG[r.coderegion])continue;const c=W.get(r.codeinseecommune);if(!c)continue;const m=pm(r);let k=r.codeinseecommune+'|'+m,ll=c.ll,on=null;
+    for(const r of rows){if(!REG[r.coderegion]&&r.coderegion!=='94')continue;const c=W.get(r.codeinseecommune);if(!c)continue;const m=pm(r);let k=r.codeinseecommune+'|'+m,ll=c.ll,on=null;
       if(m==='offshore'){const o=OFF.find(x=>x[0].test(r.nominstallation||''));if(o){k='off|'+o[2];ll=o[1];on='Offshore wind farm · '+o[2]}}
       if(!g.has(k))g.set(k,{m,com:c.n,r:r.coderegion,pmax:0,n:0,name:on||nm(r.nominstallation),ll});const o=g.get(k);o.u=(o.u||0)+1;o.pmax+=r.puismaxinstallee/1000;o.n+=r.nbgroupes||1;if(!o.name)o.name=nm(r.nominstallation)}
-    PLANTS=[...g.values()].filter(p=>p.m!=='wind'||p.pmax>=20).sort((a,b)=>b.pmax-a.pmax);
+    PLANTS=[...g.values()].sort((a,b)=>b.pmax-a.pmax);
     linkG();for(const p of PLANTS)if(p.m==='nuclear'){p.site=nearSite(p.ll);if(p.site&&RX&&RX.site[p.site])p.u=p.n=RX.site[p.site].length}
     placeStatic();render();buildMenu();
   }catch(e){showErr('Power plants and towns not loaded ('+e.message+'). The regional map stays up to date.')}
 }
+let SMALL=null;const FILN={'Solaire':'Solar','Eolien':'Wind','Hydraulique':'Hydro','Bioénergies':'Bioenergy','Thermique non renouvelable':'Fossil thermal','Stockage non hydraulique':'Batteries','Energies Marines':'Marine energy','Géothermie':'Geothermal','Autre':'Other'};
+async function loadSmall(RB){try{const d=await getJSON(RB+'records?select=coderegion,filiere,sum(puismaxinstallee) as p,count(*) as n&group_by=coderegion,filiere&limit=200&where='+encodeURIComponent('datederaccordement is null and (puismaxinstallee<1000 or codeinseecommune is null) and (technologie is null or not technologie like "En mer*")'));
+  SMALL={};for(const r of d.results||[]){if(!r.coderegion)continue;(SMALL[r.coderegion]=SMALL[r.coderegion]||[]).push({f:r.filiere,p:r.p/1000})}render()}catch(e){}}
 async function loadMetros(codes){
   const out=[];
   await Promise.all(codes.map(async c=>{try{const j=await getJSON('https://geo.api.gouv.fr/epcis/'+c+'?fields=nom,centre,population');if(j.centre)out.push({code:c,n:j.nom,pop:j.population,ll:j.centre.coordinates})}catch(e){}}));
@@ -567,7 +572,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
  WT_DEFS=defs;
  const rg=defs.append('radialGradient').attr('id','nglow');rg.append('stop').attr('offset',0).attr('stop-color','#cdb8ff').attr('stop-opacity',.9);rg.append('stop').attr('offset',.45).attr('stop-color','#7b55e8').attr('stop-opacity',.45);rg.append('stop').attr('offset',1).attr('stop-color','#3a1f8a').attr('stop-opacity',0);}
 const SHOWN=new Set(['nuclear','hydro storage']);
-const PORDER=['nuclear','hydro','hydro storage','wind','offshore','solar','biomass','gas','coal','oil','battery storage'];
+const PORDER=['nuclear','hydro','hydro storage','wind','offshore','solar','biomass','gas','coal','oil','battery storage','geothermal','other'];
 let W0=800,H0=700,T=d3.zoomIdentity,CEN={};
 let RSQ=0,RSK=-1;function schedRescale(){if(!RSQ)RSQ=requestAnimationFrame(()=>{RSQ=0;RSK=T.k;rescale()})}
 let T0=null;const zsel=d3.select(svg.node().parentNode);
@@ -615,17 +620,21 @@ function placeStatic(){
   gC.selectAll('text').text(d=>d.n);
   gM.selectAll('circle').data(METROS,d=>d.code).join('circle').attr('class','mt').attr('cx',d=>d.xy[0]).attr('cy',d=>d.xy[1])
     .on('mousemove',(ev,d)=>tipMetro(ev,d)).on('mouseleave',hideTip).on('click',(ev,d)=>{ev.stopPropagation();showMetro(d)});
-  gP.selectAll('g').data(PLANTS,d=>d.com+d.m+(d.name||'')).join(en=>{const g=en.append('g').attr('class','pl');g.append('circle').attr('class','hit');g.append('circle').attr('class','rg2');g.append('use');const w=g.append('g').attr('class','wtd').style('display','none'),r=w.append('g').attr('class','wtr');r.append('circle').attr('r',9.6).attr('fill','none');for(const a of [0,120,240])r.append('path').attr('transform',`rotate(${a})`).attr('d','M0 -.2 C1.3 -2.5 1 -6.5 0 -9.6 C-.5 -6.5 -.7 -2.5 0 -.2 Z').attr('fill','#e8fbff').attr('opacity',0.95);w.append('circle').attr('r',1.15).attr('fill','#fff');return g}).classed('nuc',d=>d.m==='nuclear').classed('stp',d=>d.m==='hydro storage').each(function(d){if(d.m==='nuclear'&&d3.select(this).select('text.rc').empty())d3.select(this).append('text').attr('class','rc');if(d.m==='hydro storage'&&d3.select(this).select('text.sp').empty())d3.select(this).append('text').attr('class','sp')})
-    .attr('transform',d=>`translate(${d.xy})`)
-    .on('mousemove',(ev,d)=>tipPlant(ev,d)).on('mouseleave',hideTip).on('click',(ev,d)=>{ev.stopPropagation();showPlant(d);zoomTo(d.ll,Math.max(T.k,5))});
-  gP.selectAll('circle.rg2').attr('stroke',d=>PM[d.m][1]);
-  gP.selectAll('use').style('color',d=>d3.interpolateRgb(PM[d.m][1],'#ffffff')(0.25)).attr('href',d=>d.m==='nuclear'?'#'+nucId(atomPat(d)):isW(d)?'#'+wtId(wtSpeed(d)):'#ic-'+PM[d.m][2]);
   rescale();
 }
 const grow=k=>1+0.28*Math.log2(k);
 const rP=p=>(5+Math.sqrt(p)*0.06)*SC();
 const rC=pop=>(1+Math.sqrt(pop/1e6)*2.4)*SC();
 const on=id=>$(id).getAttribute('aria-pressed')==='true';
+function joinP(list){let nw=null;
+  gP.selectAll('g.pl').data(list,d=>d.com+d.m+(d.name||'')).join(en=>{const g=en.append('g').attr('class','pl');g.append('circle').attr('class','hit');g.append('circle').attr('class','rg2');g.append('use');const w=g.filter(d=>isW(d)).append('g').attr('class','wtd').style('display','none'),r=w.append('g').attr('class','wtr');r.append('circle').attr('r',9.6).attr('fill','none');for(const a of [0,120,240])r.append('path').attr('transform',`rotate(${a})`).attr('d','M0 -.2 C1.3 -2.5 1 -6.5 0 -9.6 C-.5 -6.5 -.7 -2.5 0 -.2 Z').attr('fill','#e8fbff').attr('opacity',0.95);w.append('circle').attr('r',1.15).attr('fill','#fff');nw=g;return g},up=>up,ex=>ex.remove()).classed('nuc',d=>d.m==='nuclear').classed('stp',d=>d.m==='hydro storage').each(function(d){if(d.m==='nuclear'&&d3.select(this).select('text.rc').empty())d3.select(this).append('text').attr('class','rc');if(d.m==='hydro storage'&&d3.select(this).select('text.sp').empty())d3.select(this).append('text').attr('class','sp')})
+    .attr('transform',d=>`translate(${d.xy})`);
+  if(!nw)return;
+  nw.on('mousemove',(ev,d)=>tipPlant(ev,d)).on('mouseleave',hideTip).on('click',(ev,d)=>{ev.stopPropagation();showPlant(d);zoomTo(d.ll,Math.max(T.k,5))});
+  nw.select('circle.rg2').attr('stroke',d=>PM[d.m][1]);
+  nw.select('use').style('color',d=>d3.interpolateRgb(PM[d.m][1],'#ffffff')(0.25)).attr('href',d=>d.m==='nuclear'?'#'+nucId(atomPat(d)):isW(d)?'#'+wtId(wtSpeed(d)):'#ic-'+PM[d.m][2]);
+  nw.each(function(d){if(RX_OK)plState(this,d);hlOne(this,d)});
+  if(HL)gP.selectAll('g.pl.hl').raise()}
 function rescale(){
   const k=T.k,gk=grow(k);
   const cityMin=k<1.8?300000:k<3?80000:k<6?25000:10000, labMin=k<1.8?800000:k<3?200000:k<6?60000:k<12?20000:10000;
@@ -635,17 +644,20 @@ function rescale(){
   gC.selectAll('circle').attr('r',d=>rC(d.pop)*gk/k);
   gC.selectAll('text').style('display',d=>d.pop>=labMin?null:'none').attr('font-size',10.5/k).attr('x',d=>(rC(d.pop)*gk+4)/k).attr('y',3.5/k).attr('stroke-width',2.5/k);
   gM.selectAll('circle').attr('display',d=>metroAt(d.code,times[cur])?null:'none').attr('r',d=>{const v=metroAt(d.code,times[cur]);return(3+Math.sqrt(v?v.v:100)/6)*SC()*gk/k});
-  const smallMin=k<1.8?40:k<3?15:0;
-  gP.selectAll('g.pl').style('display',d=>SHOWN.has(d.m)&&((d.m==='solar'||d.m==='wind')?d.pmax>=smallMin:true)?null:'none');
+  const smallMin=k<1.8?40:k<3?15:k<5?5:0;
+  const minOf=m=>m==='nuclear'||m==='hydro storage'||m==='offshore'?0:(m==='solar'||m==='wind')?smallMin:(k<1.8?30:k<3?10:k<5?3:0);
+  const vx0=-T.x/k-W0/k*.25,vy0=-T.y/k-H0/k*.25,vx1=vx0+W0/k*1.5,vy1=vy0+H0/k*1.5,cull=k>=3;
+  joinP(PLANTS.filter(d=>d.xy&&(d===HL||SHOWN.has(d.m)&&d.pmax>=minOf(d.m)&&(!cull||d.xy[0]>=vx0&&d.xy[0]<=vx1&&d.xy[1]>=vy0&&d.xy[1]<=vy1))));
+  const gPV=gP.selectAll('g.pl');
   const nk=d=>(d===HL?1.45:1)*(d.m==='nuclear'?1.25*Math.min(gk,2.6):Math.min(gk,1.6));
-  gP.selectAll('circle.hlr').attr('r',d=>rP(d.pmax)*nk(d)*1.3/k);
-  gP.selectAll('circle.hit').attr('r',d=>Math.max(rP(d.pmax)*nk(d),COARSE?15:0)/k);
+  gPV.selectAll('circle.hlr').attr('r',d=>rP(d.pmax)*nk(d)*1.3/k);
+  gPV.selectAll('circle.hit').attr('r',d=>Math.max(rP(d.pmax)*nk(d),COARSE?15:0)/k);
   gH.selectAll('g.hc').each(function(d){const g=d3.select(this);let r=4.5;if(d.kind==='metro'){const v=metroAt(d.o.code,times[cur]);r=(3+Math.sqrt(v?v.v:100)/6)*SC()*gk}else r=Math.max(4.5,rC(d.o.pop||0)*gk*1.4);
     g.select('circle.hcd').attr('r',(d.kind==='metro'?0:r)/k);g.select('circle.hlr').attr('r',(r*1.3+5)/k);if(d.kind==='city')gC.select('g.hl text.cl').attr('x',(r*1.3+9)/k)});
-  gP.selectAll('circle.rg2').attr('r',d=>rP(d.pmax)*nk(d)/k);
-  gP.selectAll('text.sp').style('display',function(){return this.classList.contains('off')&&k<2.5?'none':null}).attr('font-size',10.5/k).attr('stroke-width',2.2/k).attr('y',d=>(rP(d.pmax)*nk(d)+12)/k);
-  gP.selectAll('text.rc').style('display',k>=1.8?null:'none').attr('font-size',10/k).attr('stroke-width',2.5/k).attr('y',d=>(rP(d.pmax)*nk(d)+11)/k);
-  gP.selectAll('use').each(function(d){const r=rP(d.pmax)*nk(d),s=r*(d.m==='nuclear'?2.7:isW(d)?1.6:1.15);d3.select(this).attr('width',s/k).attr('height',s/k).attr('x',-s/2/k).attr('y',-s/2/k);if(isW(d))d3.select(this.parentNode).select('g.wtd').attr('transform',`translate(0,${-2.6*s/24/k}) scale(${s/24/k})`)});
+  gPV.selectAll('circle.rg2').attr('r',d=>rP(d.pmax)*nk(d)/k);
+  gPV.selectAll('text.sp').style('display',function(){return this.classList.contains('off')&&k<2.5?'none':null}).attr('font-size',10.5/k).attr('stroke-width',2.2/k).attr('y',d=>(rP(d.pmax)*nk(d)+12)/k);
+  gPV.selectAll('text.rc').style('display',k>=1.8?null:'none').attr('font-size',10/k).attr('stroke-width',2.5/k).attr('y',d=>(rP(d.pmax)*nk(d)+11)/k);
+  gPV.selectAll('use').each(function(d){const r=rP(d.pmax)*nk(d),s=r*(d.m==='nuclear'?2.7:isW(d)?1.6:1.15);d3.select(this).attr('width',s/k).attr('height',s/k).attr('x',-s/2/k).attr('y',-s/2/k);if(isW(d))d3.select(this.parentNode).select('g.wtd').attr('transform',`translate(0,${-2.6*s/24/k}) scale(${s/24/k})`)});
   const lf=Math.max(0,Math.min(1,(2.8-k)/1.2));
   gL.style('display',lf<=0?'none':null).attr('opacity',lf);
   lab.select('text.n').attr('font-size',10.5*SC()/k).attr('y',-3/k);
@@ -701,7 +713,7 @@ function plantLegend(){
 function buildMenu(){
   const cnt=m=>PLANTS.filter(p=>p.m===m).length;
   $('pmenu').innerHTML=PORDER.map(m=>`<label><input type="checkbox" data-m="${m}" ${SHOWN.has(m)?'checked':''}><span class="mk" style="background:${PM[m][1]}"></span>${PM[m][0]}<small>${PLANTS.length?cnt(m):''}</small></label>`).join('')
-    +'<div class="mf"><button type="button" data-all="1">All</button><button type="button" data-all="0">None</button></div>';
+    +'<div class="mf"><button type="button" data-all="1">All</button><button type="button" data-all="0">None</button></div><div class="pmn">Every site of 1 MW or more. Smaller ones appear as you zoom in.</div>';
 }
 $('lplants').addEventListener('click',e=>{e.stopPropagation();$('nmenu').classList.remove('open');const m=$('pmenu'),o=!m.classList.contains('open');m.classList.toggle('open',o);$('lplants').setAttribute('aria-expanded',o);if(o)buildMenu()});
 $('pmenu').addEventListener('change',e=>{const m=e.target.dataset.m;if(!m)return;e.target.checked?SHOWN.add(m):SHOWN.delete(m);afterShown()});
@@ -738,10 +750,7 @@ function drawMap(){
   lab.selectAll('text').attr('fill',d=>{const c=colorOf(stats(g[d.properties.code],false,t))||'#555';return lum(c)?'#111214':'#f2f3f5'}).attr('fill-opacity',.92);
   lab.select('text.n').text(d=>SHORT[d.properties.code]).attr('fill-opacity',.7);
   lab.select('text.v').text(d=>valueText(stats(g[d.properties.code],false,t)));
-  gP.selectAll('g.pl').each(function(d){d.lf=plantLF(d);let idle=d.lf!=null&&d.lf<0.03;if(d.m==='nuclear'){const pat=atomPat(d);idle=!pat.includes('1');d3.select(this).select('use').attr('href','#'+nucId(pat));d3.select(this).select('text.rc').text(pat.split('').filter(c=>c==='1').length+'/'+pat.length)}
-    if(!isW(d)&&d.m!=='nuclear'){const g=rxG(d);idle=!!g&&Math.abs(g.mw)<=1}
-    if(d.m==='hydro storage'){const s=stepState(d);d3.select(this).classed('pump',s.k==='pump').classed('turb',s.k==='turb').select('text.sp').text(s.lab).attr('class','sp '+s.k).style('display',s.k==='off'&&T.k<2.5?'none':null)}
-    if(isW(d)){const sp=wtSpeed(d);idle=sp===0;d3.select(this).select('use').attr('href','#'+wtId(sp))}wtRot(d3.select(this),d);d3.select(this).classed('idle',idle)});
+  RX_OK=true;gP.selectAll('g.pl').each(function(d){plState(this,d)});
   drawSel();legend();plantLegend();drawFlows();drawWx();
 }
 
@@ -829,7 +838,7 @@ $('nmenu').addEventListener('change',e=>{const k=e.target.dataset.n;if(!k)return
 $('nmenu').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-nall]');if(!b)return;NSHOW.clear();if(b.dataset.nall==='1')NOPT.forEach(o=>NSHOW.add(o[0]));buildNMenu();netSel()});
 document.addEventListener('click',e=>{if(!e.target.closest('#nmenu')){$('nmenu').classList.remove('open');$('lnet').setAttribute('aria-expanded','false')}});$('lriv').addEventListener('click',()=>toggleL('lriv'));
 function plantName(p){return p.name||PM[p.m][0]+' · '+p.com}
-const UNIT={"nuclear": "Reactors", "hydro": "Units", "hydro storage": "Units", "wind": "Turbines", "offshore": "Turbines", "solar": "Installations", "biomass": "Units", "gas": "Units", "coal": "Units", "oil": "Units", "battery storage": "Units"};
+const UNIT={"nuclear": "Reactors", "hydro": "Units", "hydro storage": "Units", "wind": "Turbines", "offshore": "Turbines", "solar": "Installations", "biomass": "Units", "gas": "Units", "coal": "Units", "oil": "Units", "battery storage": "Units", "geothermal": "Units", "other": "Units"};
 function plantInfo(p){const x=p.m==='nuclear'?rxSite(p):null;if(x)return{lf:x.cap?x.mw/x.cap:null,u:x.n,lab:UNIT[p.m],run:x.run,prod:x.mw,real:x};
   if(isW(p)){const w=rxWind(p);if(w)return{lf:w.cap?w.mw/w.cap:null,u:p.n,lab:UNIT[p.m],run:null,prod:w.mw,real:w,wind:true};return{lf:null,u:p.n,lab:UNIT[p.m],run:null,prod:null,nodata:true}}
   if(p.m!=='nuclear'){const g=rxG(p);if(g)return{lf:p.pmax?Math.max(0,g.mw)/p.pmax:null,u:g.u.length,lab:'Units tracked by RTE',run:g.u.filter(x=>x.on).length,prod:g.mw,real:g,gen:true};return{lf:null,u:p.n,lab:UNIT[p.m],run:null,prod:null,nodata:true}}
@@ -847,15 +856,20 @@ function tipPlant(ev,p){const ss=p.m==='hydro storage'?stepState(p):null;tip(ev,
 function tipCity(ev,c){tip(ev,`<b>${esc(c.n)}</b>≈ ${mw(cityEst(c))} <span>· ${nf.format(c.pop)} pop.</span>`)}
 function tipMetro(ev,m){const v=metroAt(m.code,times[cur]);tip(ev,`<b>${esc(m.n)}</b>${v?`${mw(v.v)} <span>RTE measurement · ${tDH(v.t)}</span>`:'<span>No recent measurement</span>'}`)}
 function card(html,p){pin=p;$('cardb').innerHTML=html;$('card').style.display='block';drawPin();hiPlant()}
-let HL=null,HLC=null;const gH=zg.append('g').attr('class','hlg').style('pointer-events','none');
-function hiPlant(){const o=pin&&pin.kind==='plant'?pin.o:null;const cp=pin&&(pin.kind==='city'||pin.kind==='metro')?pin:null;let ch=o!==HL||(cp&&cp.o)!==(HLC&&HLC.o);HL=o;HLC=cp;
-  gC.classed('hashl',!!cp).selectAll('g').classed('hl',d=>!!cp&&cp.kind==='city'&&d===cp.o);gM.classed('hashl',!!cp).selectAll('circle.mt').classed('hl',d=>!!cp&&cp.kind==='metro'&&d===cp.o);
-  gH.selectAll('g.hc').data(cp?[cp]:[],d=>d.kind+(d.o.code||d.o.n)).join(en=>{const g=en.append('g').attr('class','hc');g.append('circle').attr('class','hlr');g.append('circle').attr('class','hcd');return g}).attr('transform',d=>`translate(${proj(d.ll)})`);gP.classed('hashl',!!o);
-  gP.selectAll('g.pl').classed('hl',d=>d===o).each(function(d){const g=d3.select(this);
+let RX_OK=false;function plState(el,d){(function(d){d.lf=plantLF(d);let idle=d.lf!=null&&d.lf<0.03;if(d.m==='nuclear'){const pat=atomPat(d);idle=!pat.includes('1');d3.select(this).select('use').attr('href','#'+nucId(pat));d3.select(this).select('text.rc').text(pat.split('').filter(c=>c==='1').length+'/'+pat.length)}
+    if(!isW(d)&&d.m!=='nuclear'){const g=rxG(d);idle=!!g&&Math.abs(g.mw)<=1}
+    if(d.m==='hydro storage'){const s=stepState(d);d3.select(this).classed('pump',s.k==='pump').classed('turb',s.k==='turb').select('text.sp').text(s.lab).attr('class','sp '+s.k).style('display',s.k==='off'&&T.k<2.5?'none':null)}
+    if(isW(d)){const sp=wtSpeed(d);idle=sp===0;d3.select(this).select('use').attr('href','#'+wtId(sp))}wtRot(d3.select(this),d);d3.select(this).classed('idle',idle)}).call(el,d)}
+let HL=null,HLC=null;
+function hlOne(el,d){const o=HL;d3.select(el).classed('hl',d===o);(function(d){const g=d3.select(this);
     if(d!==o){g.select('circle.hlr').remove();g.style('--hlf',null).style('--hlc',null);return}
     const c=PM[d.m][1];g.style('--hlf',d3.interpolateRgb(c,'#ffffff')(0.82)).style('--hlc',d3.interpolateRgb(c,'#ffffff')(0.45));
     if(g.select('circle.hlr').empty())g.insert('circle',':first-child').attr('class','hlr');
-    g.raise()});
+    g.raise()}).call(el,d)}const gH=zg.append('g').attr('class','hlg').style('pointer-events','none');
+function hiPlant(){const o=pin&&pin.kind==='plant'?pin.o:null;const cp=pin&&(pin.kind==='city'||pin.kind==='metro')?pin:null;let ch=o!==HL||(cp&&cp.o)!==(HLC&&HLC.o);HL=o;HLC=cp;
+  gC.classed('hashl',!!cp).selectAll('g').classed('hl',d=>!!cp&&cp.kind==='city'&&d===cp.o);gM.classed('hashl',!!cp).selectAll('circle.mt').classed('hl',d=>!!cp&&cp.kind==='metro'&&d===cp.o);
+  gH.selectAll('g.hc').data(cp?[cp]:[],d=>d.kind+(d.o.code||d.o.n)).join(en=>{const g=en.append('g').attr('class','hc');g.append('circle').attr('class','hlr');g.append('circle').attr('class','hcd');return g}).attr('transform',d=>`translate(${proj(d.ll)})`);gP.classed('hashl',!!o);
+  gP.selectAll('g.pl').each(function(d){hlOne(this,d)});
   if(ch)rescale()}
 $('cardx').addEventListener('click',()=>{$('card').style.display='none';pin=null;drawPin();hiPlant()});
 function refreshCard(){if(!pin)return;if(pin.kind==='city')showCity(pin.o,false);else if(pin.kind==='plant')showPlant(pin.o);else if(pin.kind==='metro')showMetro(pin.o)}
@@ -865,7 +879,7 @@ function showCity(c,zoomIt){const e=cityEst(c),r=regAt(c.r,times[cur]);
   if(zoomIt)zoomTo(c.ll,c.pop>=200000?5:c.pop>=50000?8:12);
 }
 function showPlant(p){const x=plantInfo(p);
-  card(`<h4><span class="mk" style="background:${PM[p.m][1]}"></span>${esc(plantName(p))}</h4><div class="sub">${esc(PM[p.m][0])} · ${esc(p.com)} · ${esc(REG[p.r])}</div>${plantRows(p)}${wxCard(p)}${x.real?rxList(x.real,x.wind||x.gen?'Unit':'Reactor'):''}${x.gen&&x.real.cap<p.pmax*0.85?`<p>RTE tracks only part of this site: ${mw(x.real.cap)} of published units out of ${mw(p.pmax)} installed. The output of the other units is unknown.</p>`:''}${x.nodata&&!isW(p)?`<p>RTE only publishes output for units of 100 MW and above. No value is estimated for this plant.</p>`:''}${x.nodata&&isW(p)?`<p>RTE publishes farm-by-farm output only for operating offshore farms. For this farm, only the region's total wind output is measured${regWindLF(p)!=null?' (load factor '+pct(regWindLF(p))+')':''}: the rotor spins according to that value, with no figure specific to the farm.</p>`:''}${x.real||x.nodata?'':`<p>Values marked “≈” are estimates: the region's ${esc(PM[p.m][0].toLowerCase())} load factor${x.lf!=null?' ('+pct(x.lf)+')':''}, published by RTE, applied to the site. The real status of each ${x.lab.toLowerCase().replace(/s$/,'')} is not openly published (RTE API restricted to authenticated accounts).</p>`}`,{kind:'plant',o:p,ll:p.ll});
+  card(`<h4><span class="mk" style="background:${PM[p.m][1]}"></span>${esc(plantName(p))}</h4><div class="sub">${esc(PM[p.m][0])} · ${esc(p.com)} · ${esc(REG[p.r]||'Corsica')}</div>${plantRows(p)}${wxCard(p)}${x.real?rxList(x.real,x.wind||x.gen?'Unit':'Reactor'):''}${x.gen&&x.real.cap<p.pmax*0.85?`<p>RTE tracks only part of this site: ${mw(x.real.cap)} of published units out of ${mw(p.pmax)} installed. The output of the other units is unknown.</p>`:''}${x.nodata&&!isW(p)?`<p>RTE only publishes output for units of 100 MW and above. No value is estimated for this plant.</p>`:''}${x.nodata&&isW(p)?`<p>RTE publishes farm-by-farm output only for operating offshore farms. For this farm, only the region's total wind output is measured${regWindLF(p)!=null?' (load factor '+pct(regWindLF(p))+')':''}: the rotor spins according to that value, with no figure specific to the farm.</p>`:''}${x.real||x.nodata?'':`<p>Values marked “≈” are estimates: the region's ${esc(PM[p.m][0].toLowerCase())} load factor${x.lf!=null?' ('+pct(x.lf)+')':''}, published by RTE, applied to the site. The real status of each ${x.lab.toLowerCase().replace(/s$/,'')} is not openly published (RTE API restricted to authenticated accounts).</p>`}`,{kind:'plant',o:p,ll:p.ll});
 }
 function showMetro(m){const v=metroAt(m.code,times[cur]),a=M.get(m.code)||[];
   card(`<h4>${ic('city','color:var(--mute)')}${esc(m.n)}</h4><div class="sub">${nf.format(m.pop||0)} residents · RTE measurement</div><b class="big num">${v?mw(v.v):'—'}</b><div class="sub">${v?'measured consumption · '+tDH(v.t)+(v.t<times[cur]?', latest published measurement':''):'no measurement'}</div>${a.length>1?`<p>Last hours: from ${mw(d3.min(a,x=>x.v))} to ${mw(d3.max(a,x=>x.v))}</p>`:''}`,{kind:'metro',o:m,ll:m.ll});
@@ -926,6 +940,7 @@ function render(){
     if(fl.length)x+='<div class="sec"><h3>Transfers with neighbours <small>estimated</small></h3><div class="lst">'+fl.map(f=>{const out=f.from===sel,o=out?f.to:f.from;return `<div class="li" style="cursor:default"><span>${out?'→':'←'} ${esc(nodeName(o))}</span><span class="m">${out?'export':'import'}</span><span class="num" style="min-width:4.6em;text-align:right">${mw(f.v)}</span></div>`}).join('')+'</div></div>';
     const pl=PLANTS.filter(p=>p.r===sel).slice(0,10);
     if(pl.length)x+='<div class="sec"><h3>Main power plants <small>installed · output</small></h3><div class="lst">'+pl.map(p=>{const q=plantInfo(p),lf=q.prod!=null&&p.pmax?q.prod/p.pmax:q.lf;return `<button class="li" type="button" data-p="${PLANTS.indexOf(p)}"><span><i class="mk" style="background:${PM[p.m][1]}"></i>${esc(plantName(p))}</span><span class="m num">${mw(p.pmax)}</span><span class="num" style="min-width:4.6em;text-align:right">${lf==null?'—':mw(p.pmax*lf)}</span></button>`}).join('')+'</div></div>';
+    if(SMALL&&SMALL[sel]){const s=SMALL[sel].filter(v=>v.p>=0.05).sort((a,b)=>b.p-a.p),tot=s.reduce((a,v)=>a+v.p,0);if(tot>0)x+=`<div class="sec"><h3>Small installations <small>under 1 MW · installed</small></h3><div class="tipg">${s.map(v=>`<span>${esc(FILN[v.f]||v.f)}</span><em class="num">${mw(v.p)}</em>`).join('')}<span><b>Total</b></span><em class="num"><b>${mw(tot)}</b></em></div><div class="note">Rooftops, small farms, micro-hydro… Too many to draw one by one, so they are counted here. Every site of 1 MW or more is on the map.</div></div>`}
     x+=metroList(METROS.filter(m=>regionOf(m)===sel));
   }
   $('extra').innerHTML=x;
