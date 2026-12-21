@@ -161,7 +161,7 @@ details a{color:inherit}
 <style>
 .mapw{position:relative;background:var(--sea);overflow:hidden}
 @media(max-width:900px){.mapw{order:1;height:68vh;min-height:420px}}
-#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#mapz{position:absolute;inset:0;transform-origin:0 0;will-change:transform}html.mapmove #map{pointer-events:none}html.mapmove #tip{visibility:hidden}#mapfx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:block}#map.fxon .ar circle,#map.fxon .wtd,#map.fxon .hlr{display:none!important}#map.fxon .ar circle,#map.fxon .wtr,#map.fxon .hlr{animation:none!important}#map.fxon .pl.pump .rg2{stroke-dasharray:none;animation:none!important;stroke-opacity:.35}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#mapz{position:absolute;inset:0;transform-origin:0 0;will-change:transform}html.mapmove #map{pointer-events:none}#mapz.mb{will-change:transform,filter}html.mapmove #tip{visibility:hidden}#mapfx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:block}#map.fxon .ar circle,#map.fxon .wtd,#map.fxon .hlr{display:none!important}#map.fxon .ar circle,#map.fxon .wtr,#map.fxon .hlr{animation:none!important}#map.fxon .pl.pump .rg2{stroke-dasharray:none;animation:none!important;stroke-opacity:.35}
 #map:active{cursor:grabbing}
 #map .rg{stroke:var(--sea);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .5s}
 #map .rg:hover{fill-opacity:.85}
@@ -611,11 +611,18 @@ const PORDER=['nuclear','hydro','hydro storage','wind','offshore','solar','bioma
 let W0=800,H0=700,T=d3.zoomIdentity,CEN={};
 let RSQ=0,RSK=-1;function schedRescale(){if(!RSQ)RSQ=requestAnimationFrame(()=>{RSQ=0;RSK=T.k;rescale()})}
 let T0=null;const zsel=d3.select(svg.node().closest('.mapw'));
+const MB={x:0,y:0,k:1,t:0,v:0,raf:0,on:false};
+function mbTrack(){if(RM||document.documentElement.classList.contains('fxlite'))return;const now=performance.now(),dt=Math.max(6,now-MB.t);
+  if(MB.t&&now-MB.t<120){const v=(Math.hypot(T.x-MB.x,T.y-MB.y)+Math.abs(Math.log(T.k/MB.k))*Math.min(W0,H0)*.5)/dt;MB.v=Math.max(v,MB.v*.7)}
+  MB.x=T.x;MB.y=T.y;MB.k=T.k;MB.t=now;if(!MB.raf)MB.raf=requestAnimationFrame(mbFrame)}
+function mbFrame(){MB.raf=0;const idle=performance.now()-MB.t>40;if(idle)MB.v*=.72;const b=Math.min(3,MB.v*1.6);const el=mz.node();
+  if(b<0.12){if(MB.on){el.style.filter='';el.classList.remove('mb');MB.on=false}MB.v=0;return}
+  if(!MB.on){el.classList.add('mb');MB.on=true}el.style.filter=`blur(${b.toFixed(2)}px)`;MB.raf=requestAnimationFrame(mbFrame)}
 function gestEnd(){if(!T0)return;const t0=T0;T0=null;zg.attr('transform',T);mz.style('transform',null);if(t0.k===T.k&&t0.x===T.x&&t0.y===T.y)return;if(t0.k===T.k&&T.k<3){fxSync();return}RSK=T.k;rescale()}
 let GEQ=0;
 const zoom=d3.zoom().scaleExtent([1,60]).filter(ev=>(!ev.ctrlKey||ev.type==='wheel')&&!ev.button&&!!(ev.target&&ev.target.closest&&ev.target.closest('#map,#mapz')))
   .on('start',()=>{clearTimeout(GEQ);try{svg.node().pauseAnimations()}catch(e){}if(!T0)T0=T})
-  .on('zoom',ev=>{T=ev.transform;if(T0){const s=T.k/T0.k;mz.style('transform',`translate(${T.x-s*T0.x}px,${T.y-s*T0.y}px) scale(${s})`);if(T!==T0)document.documentElement.classList.add('mapmove')}else{zg.attr('transform',T);fxSync();if(T.k!==RSK)schedRescale()}})
+  .on('zoom',ev=>{T=ev.transform;if(T0){const s=T.k/T0.k;mz.style('transform',`translate(${T.x-s*T0.x}px,${T.y-s*T0.y}px) scale(${s})`);if(T!==T0)document.documentElement.classList.add('mapmove');mbTrack()}else{zg.attr('transform',T);fxSync();if(T.k!==RSK)schedRescale()}})
   .on('end',ev=>{const fin=()=>{document.documentElement.classList.remove('mapmove');try{svg.node().unpauseAnimations()}catch(e){}gestEnd()};clearTimeout(GEQ);if(ev.sourceEvent&&ev.sourceEvent.type==='wheel')GEQ=setTimeout(fin,200);else fin()});
 zsel.call(zoom).on('dblclick.zoom',null);
 (()=>{let d=null,last=0;const host=svg.node();
