@@ -98,7 +98,10 @@ h3 small{font-size:11px;color:var(--dim);font-weight:400}
 .mr{display:grid;grid-template-columns:7.8em minmax(0,1fr) 4.6em 4.4em;white-space:nowrap;gap:8px;align-items:center;font-size:12.5px}
 .mr>span:first-child{display:flex;align-items:center;gap:7px;color:var(--ink)}
 .mr .bar{height:8px;background:var(--card);border-radius:4px;overflow:hidden}
-.mr .bar i{display:block;height:100%;border-radius:4px}
+.mr .bar i{display:block;height:100%;border-radius:4px;position:relative;overflow:hidden;transition:width .9s cubic-bezier(.22,1,.36,1)}
+.mr .bar i::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-120%);animation:mxsheen 3.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes mxsheen{0%{transform:translateX(-120%)}45%,100%{transform:translateX(320%)}}
+body:has(#map.moving) .mr .bar i::after{animation-play-state:paused}
 .mr .v{text-align:right}.mr .p{text-align:right;color:var(--mute)}
 .ex{display:grid;grid-template-columns:minmax(7.8em,max-content) minmax(0,1fr) minmax(0,1fr) 5em;gap:4px 8px;align-items:center;font-size:12.5px}
 .ex .bar{height:8px;background:var(--card);border-radius:4px;overflow:hidden;display:flex}
@@ -388,6 +391,16 @@ function rxNatHTML(t){const x=rxNat(t);if(!x)return'';
   return `<div class="rh">${ic('nuclear','color:#9D71F7')}<span><b class="num">${x.run}<small> / ${x.n}</small></b> reactors generating</span><span class="rt">RTE ${tH.format(x.t)}</span></div>`
    +`<div class="rs" role="img" aria-label="${x.run} of ${x.n} reactors generating">${x.u.map(k=>`<i class="${k===2?'on':k===1?'mt':''}"></i>`).join('')}</div>`
    +`<div class="rl"><em style="background:#9D71F7"></em>${x.run} generating<em style="background:#d0a862"></em>${x.mt} in maintenance<em style="background:#3a3350"></em>${x.n-x.run-x.mt} offline</div>`}
+/* mix : mêmes filières -> les barres glissent vers la nouvelle valeur ; sinon remplissage depuis 0, l'une après l'autre */
+function setMix(html){const box=$('mix'),tmp=document.createElement('div');tmp.innerHTML=html;
+  const sig=e=>[...e.children].map(c=>c.dataset.k||'').join(),nw=[...tmp.children];
+  if(box.children.length&&sig(box)===sig(tmp)){[...box.children].forEach((o,i)=>{const n=nw[i],oi=o.querySelector('.bar i'),ni=n.querySelector('.bar i');
+      if(oi&&ni){oi.style.width=ni.style.width;oi.style.transitionDelay='0ms';o.querySelectorAll(':scope>span:not(.bar)').forEach((sp,j)=>{const t=n.querySelectorAll(':scope>span:not(.bar)')[j];if(t&&sp.innerHTML!==t.innerHTML)sp.innerHTML=t.innerHTML})}
+      else o.innerHTML=n.innerHTML});return}
+  const ws=nw.map(n=>{const i=n.querySelector('.bar i');return i?i.style.width:null});
+  nw.forEach((n,j)=>{const i=n.querySelector('.bar i');if(i){i.style.width='0%';i.style.setProperty('--d',(j*.35).toFixed(2)+'s')}});
+  box.replaceChildren(...nw);void box.offsetWidth;
+  requestAnimationFrame(()=>nw.forEach((n,j)=>{const i=n.querySelector('.bar i');if(i){i.style.transitionDelay=(j*70)+'ms';i.style.width=ws[j]}}))}
 const CAUSE={'Maintenance prévisionnelle':'Scheduled maintenance','Défaillance':'Failure','Informations complémentaires':'Additional information','Essais':'Tests','Autre':'Other','Arrêt pour simple rechargement':'Refuelling outage','Visite partielle':'Partial inspection','Visite décennale':'Ten-year inspection','Contraintes réseau':'Grid constraints','Contraintes environnementales':'Environmental constraints','Grève':'Strike','Mouvement social':'Strike'};
 function outAt(name,t){let b=null;for(const o of OUT)if(o[0]===name&&o[3]<=t&&o[4]>=t&&(!b||(o[5]??1e9)<(b[5]??1e9)))b=o;return b}
 const tDay=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',day:'numeric',month:'short'}),tDayY=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',day:'numeric',month:'short',year:'numeric'});
@@ -936,9 +949,9 @@ function render(){
   $('stats').innerHTML=`<div><span>Consumption</span><b class="num">${mw(s.c)}</b>${stk>=1?`<small class="stk">+ ${mw(stk)} ${+r.pompage<0&&-(+r.stockage_batterie||0)<1?'pumping':'storage'}</small>`:''}</div><div><span>Generation</span><b class="num">${mw(s.p)}</b></div><div><span>${s.b>0?'Imports':'Exports'}</span><b class="num" style="color:${s.b>0?'#e0894f':'#6aa9ff'}">${mw(Math.abs(s.b))}</b></div>`+`<p class="stkn">RTE balance: consumption ${mw(s.c)}${-(+r.pompage||0)>=1?' + pumped storage '+mw(-r.pompage):''}${-(+r.stockage_batterie||0)>=1?' + battery charging '+mw(-r.stockage_batterie):''} − generation ${mw(s.p)} = ${s.b>0?'imports':'exports'} ${mw(Math.abs(s.b))}${stk>=1?'. RTE consumption excludes electricity being stored.':''}</p>`;
   $('rxnat').innerHTML=nat?rxNatHTML(t):'';
   $('mixsum').textContent=UNITM==='pct'?'100% = '+mw(s.p):mw(s.p);
-  $('mix').innerHTML=s.keys.filter(k=>(r[k]||0)>0||!['destockage_batterie','charbon','fioul'].includes(k)).map(k=>{const v=Math.max(0,r[k]||0),p=s.p?v/s.p:0;
-    return `<div class="mr"><span>${ic(F[k][2],'color:'+F[k][1])}${F[k][0]}</span><span class="bar"><i style="width:${(p*100).toFixed(1)}%;background:${F[k][1]}"></i></span><span class="v num">${UNITM==='pct'?pct(p):mw(v)}</span><span class="p num">${UNITM==='pct'?mw(v):pct(p)}</span></div>`}).join('')
-    +(r.pompage<0?`<div class="mr"><span>${ic('storage','color:#2B3CD8')}Pumped storage</span><span></span><span class="v num">${mw(r.pompage)}</span><span class="p">load</span></div>`:'');
+  setMix(s.keys.filter(k=>(r[k]||0)>0||!['destockage_batterie','charbon','fioul'].includes(k)).map(k=>{const v=Math.max(0,r[k]||0),p=s.p?v/s.p:0;
+    return `<div class="mr" data-k="${k}"><span>${ic(F[k][2],'color:'+F[k][1])}${F[k][0]}</span><span class="bar"><i style="width:${(p*100).toFixed(1)}%;background:${F[k][1]}"></i></span><span class="v num">${UNITM==='pct'?pct(p):mw(v)}</span><span class="p num">${UNITM==='pct'?mw(v):pct(p)}</span></div>`}).join('')
+    +(r.pompage<0?`<div class="mr" data-k="pompage"><span>${ic('storage','color:#2B3CD8')}Pumped storage</span><span></span><span class="v num">${mw(r.pompage)}</span><span class="p">load</span></div>`:''));
   let x='';
   if(nat){
     x+=fxSection();
