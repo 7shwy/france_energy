@@ -82,6 +82,12 @@ aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto
 .gauge span{font-size:12px;color:var(--mute);line-height:1.3;display:block}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:18px}
 .stats div{background:var(--card);padding:10px 12px}
+.rxn:empty{display:none}.rxn{margin-top:10px;background:var(--card);border-radius:8px;padding:10px 12px}
+.rxn .rh{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}.rxn .rh .ic{width:18px;height:18px;flex:none}
+.rxn .rh b{font-size:18px;font-weight:500;color:var(--ink)}.rxn .rh b small{font-size:13px;color:var(--mute);font-weight:400}
+.rxn .rt{margin-left:auto;font-size:11px;color:var(--mute)}
+.rxn .rs{display:flex;gap:2px;margin:8px 0 6px;height:8px}.rxn .rs i{flex:1;border-radius:2px;background:#3a3350}.rxn .rs i.on{background:#9D71F7}.rxn .rs i.mt{background:#d0a862}
+.rxn .rl{font-size:11px;color:var(--mute)}.rxn .rl em{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-0px}.rxn .rl em:first-child{margin-left:0}
 .stats span{display:block;font-size:11px;color:var(--mute)}
 .stats b{font-size:16px;font-weight:500}
 .stats small.stk{display:block;font-size:10.5px;color:var(--dim);margin-top:1px}
@@ -129,6 +135,7 @@ details a{color:inherit}
     <div class="err" id="err"></div>
     <div class="gauges" id="gauges"></div>
     <div class="stats" id="stats"></div>
+    <div class="rxn" id="rxnat"></div>
   </div>
   <div class="sec" id="fqsec"><h3>Grid frequency <small id="fqsrc">Continental Europe · measured every second</small></h3>
     <div class="fqrow"><b class="num" id="fqv">—</b><span class="num" id="fqd"></span><span class="fqage" id="fqage"></span></div>
@@ -308,7 +315,7 @@ const GEO = {"type":"FeatureCollection","features":[{"type":"Feature","geometry"
 const API='https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/';
 const REG={'11':'Île-de-France','24':'Centre-Val de Loire','27':'Bourgogne-Franche-Comté','28':'Normandy','32':'Hauts-de-France','44':'Grand Est','52':'Pays de la Loire','53':'Brittany','75':'Nouvelle-Aquitaine','76':'Occitanie','84':'Auvergne-Rhône-Alpes','93':'Provence-Alpes-Côte d\'Azur'};
 const SHORT={'11':'Île-de-France','24':'Centre-VdL','27':'Bourgogne-FC','28':'Normandy','32':'Hauts-de-France','44':'Grand Est','52':'Pays de la Loire','53':'Brittany','75':'Nouvelle-Aquitaine','76':'Occitanie','84':'Auvergne-RA','93':'PACA'};
-const F={nucleaire:['Nuclear','#9D71F7','nuclear',12],hydraulique:['Hydro','#1878EA','hydro',24],eolien:['Wind','#69D6F8','wind',11],solaire:['Solar','#FFC700','solar',45],bioenergies:['Bioenergy','#008043','biomass',230],thermique:['Fossil thermal','#AAA189','gas',490],gaz:['Gas','#AAA189','gas',490],fioul:['Oil','#584745','oil',650],charbon:['Coal','#ac8c35','coal',820],destockage_batterie:['Batteries','#1DA484','battery',0]};
+const F={nucleaire:['Nuclear','#9D71F7','nuclear',12],hydraulique:['Hydro','#1878EA','hydro',24],eolien:['Wind','#69D6F8','wind',11],solaire:['Solar','#FFC700','solar',45],bioenergies:['Bioenergy','#008043','biomass',230],thermique:['Thermal','#AAA189','gas',490],gaz:['Gas','#AAA189','gas',490],fioul:['Oil','#584745','oil',650],charbon:['Coal','#ac8c35','coal',820],destockage_batterie:['Batteries','#1DA484','battery',0]};
 const PM={nuclear:['Nuclear','#9D71F7','nuclear','nucleaire'],hydro:['Hydro','#1878EA','hydro','hydraulique'],'hydro storage':['Pumped storage','#2B3CD8','storage','hydraulique'],wind:['Wind','#69D6F8','wind','eolien'],solar:['Solar','#FFC700','solar','solaire'],biomass:['Bioenergy','#008043','biomass','bioenergies'],gas:['Gas','#AAA189','gas','thermique'],oil:['Oil','#584745','oil','thermique'],coal:['Coal','#ac8c35','coal','thermique'],'battery storage':['Batteries','#1DA484','battery',null],offshore:['Offshore wind','#69D6F8','wind','eolien'],geothermal:['Geothermal','#E0604A','geo',null],other:['Other','#9AA0A6','other',null]};
 const FR=['nucleaire','hydraulique','eolien','solaire','bioenergies','thermique','destockage_batterie'];
 const FN=['nucleaire','hydraulique','eolien','solaire','bioenergies','gaz','fioul','charbon','destockage_batterie'];
@@ -373,6 +380,14 @@ let OUT=[["ST LAURENT 1","P","Maintenance prévisionnelle",1797035100000,1797120
 async function loadEDF(){try{const d0=new Date(Date.now()-3*86400e3).toISOString().slice(0,10);
   const j=await getJSON(EDF_URL+'?size=1000&filiere_eq='+encodeURIComponent('Nucléaire')+'&status_eq=Active&type_in='+encodeURIComponent('Planifiée,Fortuite')+'&date_de_fin_gte='+d0+'&select=nom,type,cause,date_de_debut,date_de_fin,puissance_disponible_mw');
   if(j&&Array.isArray(j.results)){OUT=j.results.map(x=>[String(x.nom||'').trim().toUpperCase(),x.type==='Fortuite'?'F':'P',x.cause||'',Date.parse(x.date_de_debut),Date.parse(x.date_de_fin),num(x.puissance_disponible_mw)]);if(times.length)render()}}catch(e){}}
+/* réacteurs en production en France (RTE par groupe, heure suivie par la carte) */
+function rxNat(t){if(!RX||!RX.site)return null;const h=rxHour(t);if(h<0)return null;const u=[];
+  for(const s in RX.site)for(const i of RX.site[s]){const v=RX.v[h][i],on=v!=null&&v>RXON,o=on?null:outAt(RX.names[i],t);u.push(on?2:o&&o[1]==='P'?1:0)}
+  if(!u.length)return null;u.sort((a,b)=>b-a);return{u,run:u.filter(x=>x===2).length,mt:u.filter(x=>x===1).length,n:u.length,t:RX.t[h]}}
+function rxNatHTML(t){const x=rxNat(t);if(!x)return'';
+  return `<div class="rh">${ic('nuclear','color:#9D71F7')}<span><b class="num">${x.run}<small> / ${x.n}</small></b> reactors generating</span><span class="rt">RTE ${tH.format(x.t)}</span></div>`
+   +`<div class="rs" role="img" aria-label="${x.run} of ${x.n} reactors generating">${x.u.map(k=>`<i class="${k===2?'on':k===1?'mt':''}"></i>`).join('')}</div>`
+   +`<div class="rl"><em style="background:#9D71F7"></em>${x.run} generating<em style="background:#d0a862"></em>${x.mt} in maintenance<em style="background:#3a3350"></em>${x.n-x.run-x.mt} offline</div>`}
 const CAUSE={'Maintenance prévisionnelle':'Scheduled maintenance','Défaillance':'Failure','Informations complémentaires':'Additional information','Essais':'Tests','Autre':'Other','Arrêt pour simple rechargement':'Refuelling outage','Visite partielle':'Partial inspection','Visite décennale':'Ten-year inspection','Contraintes réseau':'Grid constraints','Contraintes environnementales':'Environmental constraints','Grève':'Strike','Mouvement social':'Strike'};
 function outAt(name,t){let b=null;for(const o of OUT)if(o[0]===name&&o[3]<=t&&o[4]>=t&&(!b||(o[5]??1e9)<(b[5]??1e9)))b=o;return b}
 const tDay=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',day:'numeric',month:'short'}),tDayY=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',day:'numeric',month:'short',year:'numeric'});
@@ -548,7 +563,7 @@ async function loadStatic(){
     placeStatic();render();buildMenu();
   }catch(e){showErr('Power plants and towns not loaded ('+e.message+'). The regional map stays up to date.')}
 }
-let SMALL=null;const FILN={'Solaire':'Solar','Eolien':'Wind','Hydraulique':'Hydro','Bioénergies':'Bioenergy','Thermique non renouvelable':'Fossil thermal','Stockage non hydraulique':'Batteries','Energies Marines':'Marine energy','Géothermie':'Geothermal','Autre':'Other'};
+let SMALL=null;const FILN={'Solaire':'Solar','Eolien':'Wind','Hydraulique':'Hydro','Bioénergies':'Bioenergy','Thermique non renouvelable':'Thermal','Stockage non hydraulique':'Batteries','Energies Marines':'Marine energy','Géothermie':'Geothermal','Autre':'Other'};
 async function loadSmall(RB){try{const d=await getJSON(RB+'records?select=coderegion,filiere,sum(puismaxinstallee) as p,count(*) as n&group_by=coderegion,filiere&limit=200&where='+encodeURIComponent('datederaccordement is null and (puismaxinstallee<1000 or codeinseecommune is null) and (technologie is null or not technologie like "En mer*")'));
   SMALL={};for(const r of d.results||[]){if(!r.coderegion)continue;(SMALL[r.coderegion]=SMALL[r.coderegion]||[]).push({f:r.filiere,p:r.p/1000})}render()}catch(e){}}
 async function loadMetros(codes){
@@ -914,11 +929,12 @@ function render(){
   const nat=!sel,tF=nat?tNat():t,r=nat?natAt(tF):(R.get(t)||{})[sel],s=stats(r,nat,tF);
   $('pname').textContent=nat?'France':REG[sel];
   $('ptime').textContent=r?tD.format(tF)+', '+tH.format(Date.parse(r.date_heure))+(cur===times.length-1?' · latest reading':'')+(tF>t?' national (regional map: '+tH.format(t)+')':''):'No data at this time';
-  if(!s){$('gauges').innerHTML='';$('stats').innerHTML='';$('mix').innerHTML='';$('extra').innerHTML='';drawCharts();return}
+  if(!s){$('rxnat').innerHTML='';$('gauges').innerHTML='';$('stats').innerHTML='';$('mix').innerHTML='';$('extra').innerHTML='';drawCharts();return}
   $('gauges').innerHTML=gauge(0,nat&&r.taux_co2!=null?`Carbon intensity<br>RTE live ${nf.format(r.taux_co2)} g`:'Carbon intensity<br>estimated',co2(s.ci||0),nf.format(s.ci),true)
     +gauge(s.lowc,'Low-carbon','#2AA364',pct(s.lowc))+gauge(s.ren,'Renewable','#69D6F8',pct(s.ren));
   const stk=Math.max(0,-(+r.pompage||0))+Math.max(0,-(+r.stockage_batterie||0));
   $('stats').innerHTML=`<div><span>Consumption</span><b class="num">${mw(s.c)}</b>${stk>=1?`<small class="stk">+ ${mw(stk)} ${+r.pompage<0&&-(+r.stockage_batterie||0)<1?'pumping':'storage'}</small>`:''}</div><div><span>Generation</span><b class="num">${mw(s.p)}</b></div><div><span>${s.b>0?'Imports':'Exports'}</span><b class="num" style="color:${s.b>0?'#e0894f':'#6aa9ff'}">${mw(Math.abs(s.b))}</b></div>`+`<p class="stkn">RTE balance: consumption ${mw(s.c)}${-(+r.pompage||0)>=1?' + pumped storage '+mw(-r.pompage):''}${-(+r.stockage_batterie||0)>=1?' + battery charging '+mw(-r.stockage_batterie):''} − generation ${mw(s.p)} = ${s.b>0?'imports':'exports'} ${mw(Math.abs(s.b))}${stk>=1?'. RTE consumption excludes electricity being stored.':''}</p>`;
+  $('rxnat').innerHTML=nat?rxNatHTML(t):'';
   $('mixsum').textContent=UNITM==='pct'?'100% = '+mw(s.p):mw(s.p);
   $('mix').innerHTML=s.keys.filter(k=>(r[k]||0)>0||!['destockage_batterie','charbon','fioul'].includes(k)).map(k=>{const v=Math.max(0,r[k]||0),p=s.p?v/s.p:0;
     return `<div class="mr"><span>${ic(F[k][2],'color:'+F[k][1])}${F[k][0]}</span><span class="bar"><i style="width:${(p*100).toFixed(1)}%;background:${F[k][1]}"></i></span><span class="v num">${UNITM==='pct'?pct(p):mw(v)}</span><span class="p num">${UNITM==='pct'?mw(v):pct(p)}</span></div>`}).join('')
