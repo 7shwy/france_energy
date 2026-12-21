@@ -341,7 +341,7 @@ const lum=c=>{const x=d3.hsl(c);return x&&x.l>0.55};
 const normS=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[-'’]/g,' ');
 const title=s=>s.toLowerCase().replace(/(^|[\s\-'(])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Du|Des|La|Le|Les|Sur|Sous|En|Et|D|L)\b/g,w=>w.toLowerCase()).replace(/^./,c=>c.toUpperCase());
 
-let R=new Map(),N=new Map(),M=new Map(),times=[],cur=-1,live=true,sel=null,mode='ci';
+let R=new Map(),N=new Map(),M=new Map(),times=[],cur=-1,live=true,sel=null,mode='renew';
 let COMS=[],CITIES=[],POP={},PLANTS=[],METROS=[],FLOWS=[],pin=null,UNITM='mw';
 /* ---------- Réacteurs : production réelle par groupe (RTE) ---------- */
 const RX_URL='data/reacteurs.json';/* JSON relais (même format que RX_SNAP), rempli une fois le relais en place */
@@ -605,7 +605,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
  f.append('feGaussianBlur').attr('stdDeviation',0.9).attr('result','b');const m=f.append('feMerge');m.append('feMergeNode').attr('in','b');m.append('feMergeNode').attr('in','SourceGraphic');
  WT_DEFS=defs;
  const rg=defs.append('radialGradient').attr('id','nglow');rg.append('stop').attr('offset',0).attr('stop-color','#cdb8ff').attr('stop-opacity',.9);rg.append('stop').attr('offset',.45).attr('stop-color','#7b55e8').attr('stop-opacity',.45);rg.append('stop').attr('offset',1).attr('stop-color','#3a1f8a').attr('stop-opacity',0);}
-const SHOWN=new Set(['nuclear','hydro storage']);
+const SHOWN=new Set(['nuclear','hydro storage','wind','offshore','gas','coal','oil']);
 const PORDER=['nuclear','hydro','hydro storage','wind','offshore','solar','biomass','gas','coal','oil','battery storage','geothermal','other'];
 let W0=800,H0=700,T=d3.zoomIdentity,CEN={};
 let RSQ=0,RSK=-1;function schedRescale(){if(!RSQ)RSQ=requestAnimationFrame(()=>{RSQ=0;RSK=T.k;rescale()})}
@@ -1108,7 +1108,7 @@ function restoreUI(){let s=null;try{s=JSON.parse(localStorage.getItem(UIK)||'nul
   if(typeof s.mode==='string'&&[...$('mode').options].some(o=>o.value===s.mode)){$('mode').value=s.mode;mode=s.mode}
   if(s.u==='pct'||s.u==='mw'){UNITM=s.u;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.u===UNITM?'true':'false'))}
   legend()}
-sizeMap();legend();restoreUI();document.addEventListener('click',()=>setTimeout(saveUI,0),true);document.addEventListener('change',()=>setTimeout(saveUI,0),true);
+sizeMap();$('mode').value=mode;legend();restoreUI();document.addEventListener('click',()=>setTimeout(saveUI,0),true);document.addEventListener('change',()=>setTimeout(saveUI,0),true);
 const FQ_RAW='https://raw.githubusercontent.com/7shwy/france_energy/frequence/f/';
 const fqT=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 let FQ=null,FQslot=0,FQbusy=false;/* une tranche demandée trop tôt (404) reste en cache chez raw.githubusercontent.com : on ne demande que des tranches publiées depuis ≥ 20 s, et la précédente en secours */
